@@ -1,0 +1,2443 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ร.17 พัน.2 ค.81" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0a100b" />
+  <title>ร.17 พัน.2 ฝึกจำลองยิง ค.81 มม. (L7018 1:50,000)</title>
+
+  <style>
+    /* =========================================================================
+       1. DESIGN TOKENS & BASE STYLES (100% OFFLINE INLINE CSS)
+       ========================================================================= */
+    :root {
+      --bg-dark: #090e0a;
+      --panel-bg: #121b14;
+      --panel-bg-alt: #0c130e;
+      --panel-border: #2a3e2e;
+      --text-main: #e4eee5;
+      --text-muted: #8ea692;
+      --radar-green: #4ade80;
+      --olive: #84cc16;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --danger: #ef4444;
+      --sky: #38bdf8;
+      --blue: #3b82f6;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Sarabun", "Sukhumvit Set", "Thonburi", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      background-image:
+        radial-gradient(circle at 15% 0%, rgba(58, 92, 54, 0.24), transparent 45%),
+        linear-gradient(rgba(74, 222, 128, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(74, 222, 128, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 28px 28px, 28px 28px;
+      overflow-x: hidden;
+    }
+
+    .mono { font-family: var(--font-mono); }
+
+    .hud-panel {
+      background: linear-gradient(180deg, rgba(22, 33, 24, 0.97) 0%, rgba(11, 18, 13, 0.99) 100%);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(132, 204, 22, 0.08);
+    }
+
+    /* =========================================================================
+       2. HEADER & MODE SWITCHER
+       ========================================================================= */
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      border-bottom: 1px solid #324a36;
+      padding: 8px 12px;
+      padding-top: max(8px, env(safe-area-inset-top));
+    }
+
+    .header-inner {
+      max-width: 1560px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-box { display: flex; align-items: center; gap: 10px; }
+
+    .unit-emblem {
+      width: 44px; height: 44px; border-radius: 10px;
+      background: linear-gradient(135deg, #243b24 0%, #101c11 100%);
+      border: 1.5px solid rgba(132, 204, 22, 0.75);
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 0 12px rgba(74, 222, 128, 0.22);
+    }
+
+    .brand-title { margin: 0; font-size: 15.5px; font-weight: 700; color: #ecfccb; line-height: 1.25; }
+    .brand-sub { margin: 2px 0 0 0; font-size: 11px; color: var(--text-muted); }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+
+    .hud-select, .hud-btn, .hud-input {
+      background: #18241a;
+      border: 1px solid #334c38;
+      color: var(--text-main);
+      border-radius: 8px;
+      padding: 0 10px;
+      min-height: 38px;
+      font-size: 12px;
+      font-family: var(--font-sans);
+      cursor: pointer;
+      outline: none;
+      transition: all 0.15s;
+    }
+    .hud-input { cursor: text; background: #0c140e; }
+    .hud-btn:hover, .hud-select:hover, .hud-input:focus { border-color: var(--radar-green); }
+
+    .hud-btn.active-mode {
+      background: #1b3d24; border-color: var(--radar-green); color: #ecfccb; font-weight: 700;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.25);
+    }
+    .hud-btn.amber-btn {
+      background: #2e2210; border-color: rgba(245, 158, 11, 0.75); color: var(--amber-light); font-weight: 700;
+    }
+    .hud-btn.sky-btn {
+      background: #0d2b3e; border-color: rgba(56, 189, 248, 0.75); color: #bae6fd; font-weight: 700;
+    }
+    .hud-btn.danger-btn { background: #2c1616; border-color: #612a2a; color: #fca5a5; }
+
+    /* =========================================================================
+       3. STATUS & COORDINATES BAR
+       ========================================================================= */
+    .status-strip {
+      max-width: 1560px;
+      margin: 8px auto 0 auto;
+      padding: 8px 12px;
+      border-radius: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .coord-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    .coord-badge {
+      padding: 4px 9px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      border: 1px solid #2b402f;
+      background: #0d150f;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .coord-gun { border-color: rgba(59, 130, 246, 0.65); color: #93c5fd; }
+    .coord-op  { border-color: rgba(56, 189, 248, 0.65); color: #bae6fd; }
+    .coord-tgt { border-color: rgba(239, 68, 68, 0.65); color: #fca5a5; cursor: pointer; }
+    .coord-tgt.locked { border-color: var(--amber-light); background: #2c210e; color: #fef3c7; }
+    .coord-tgt.destroyed { border-color: #16a34a; background: #0f2918; color: #86efac; opacity: 0.85; }
+
+    .role-bar {
+      max-width: 1560px;
+      margin: 8px auto 0 auto;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border-color: rgba(56, 189, 248, 0.55);
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .role-bar.visible { display: flex; }
+
+    /* =========================================================================
+       4. WORKSPACE LAYOUT
+       ========================================================================= */
+    .workspace {
+      max-width: 1560px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 10px 12px 16px 12px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 1024px) {
+      .workspace { grid-template-columns: minmax(0, 8fr) minmax(370px, 4fr); }
+      .workspace.single-col { grid-template-columns: 1fr; max-width: 1060px; }
+    }
+
+    .col-stack { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .card { border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+
+    .card-header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 6px; padding: 8px 12px; background: #0f1811; border-bottom: 1px solid #263829; font-size: 12px;
+    }
+
+    .card-title { display: flex; align-items: center; gap: 7px; font-weight: 700; color: #e6f2e7; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-green { background: var(--radar-green); box-shadow: 0 0 8px var(--radar-green); }
+    .dot-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+    .dot-sky   { background: var(--sky); box-shadow: 0 0 8px var(--sky); }
+
+    .pad-box { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+
+    /* =========================================================================
+       5. CANVASES & OVERLAYS
+       ========================================================================= */
+    .map-container { position: relative; width: 100%; height: 420px; background: #d8cfa8; }
+    @media (min-width: 640px)  { .map-container { height: 480px; } }
+    @media (min-width: 1024px) { .map-container { height: 540px; } }
+
+    .profile-container { position: relative; width: 100%; height: 225px; background: #0c140e; }
+    @media (min-width: 640px) { .profile-container { height: 255px; } }
+
+    canvas { display: block; width: 100%; height: 100%; touch-action: manipulation; }
+
+    .cursor-coord-hud {
+      position: absolute; top: 8px; left: 8px; pointer-events: none;
+      background: rgba(10, 16, 11, 0.88); border: 1px solid #3c5c42; border-radius: 8px;
+      padding: 5px 10px; font-size: 11.5px; color: #4ade80; font-family: var(--font-mono);
+    }
+
+    .map-legend {
+      position: absolute; bottom: 8px; left: 8px; pointer-events: none;
+      background: rgba(10, 16, 11, 0.86); border: 1px solid #354f3a; border-radius: 8px;
+      padding: 5px 9px; font-size: 10px; display: flex; flex-wrap: wrap; gap: 8px; color: #e2ece3;
+    }
+
+    .mission-overlay {
+      position: absolute; inset: 0; background: rgba(0, 0, 0, 0.82);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 15;
+    }
+    .mission-overlay.visible { display: flex; }
+
+    .mission-box {
+      max-width: 380px; width: 100%; border-radius: 14px; padding: 20px;
+      text-align: center; border: 1.5px solid var(--radar-green);
+    }
+
+    /* =========================================================================
+       6. CONTROLS, SLIDERS & FDC BOARD
+       ========================================================================= */
+    .ctrl-label {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11.5px; font-weight: 700; color: #adc7b0; margin-bottom: 5px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+    .grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+
+    .btn-toggle {
+      min-height: 40px; padding: 6px 8px; border-radius: 8px; border: 1px solid #2e4532;
+      background: #152118; color: #bdd4bf; font-family: var(--font-sans); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    }
+    .btn-toggle:disabled { opacity: 0.3; cursor: not-allowed; }
+    .btn-toggle.active-green { background: #1b3a22; border-color: var(--radar-green); color: #ecfccb; }
+    .btn-toggle.active-he    { background: #3f1313; border-color: var(--danger); color: #fecaca; }
+    .btn-toggle.active-smoke { background: #0d2e45; border-color: var(--sky); color: #e0f2fe; }
+    .btn-toggle.active-illum { background: #3f2a08; border-color: var(--amber-light); color: #fef3c7; }
+    .btn-toggle.active-sky   { background: #0f3248; border-color: var(--sky); color: #e0f2fe; }
+
+    .slider-box {
+      background: var(--panel-bg-alt); border: 1px solid #243627; border-radius: 10px; padding: 10px;
+    }
+
+    input[type="range"].tactical-slider {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 12px;
+      background: #1b281e; border-radius: 999px; border: 1px solid #324836; outline: none; margin: 8px 0 10px 0;
+    }
+    input[type="range"].tactical-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none; width: 26px; height: 26px; border-radius: 6px;
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      border: 2px solid #fef3c7; cursor: pointer; box-shadow: 0 0 10px rgba(245, 158, 11, 0.5);
+    }
+
+    .btn-fine {
+      min-height: 36px; background: #1a261c; border: 1px solid #324735; color: #cce2cd;
+      border-radius: 6px; padding: 4px 2px; font-size: 11px; font-family: var(--font-mono); cursor: pointer;
+    }
+
+    .btn-fire {
+      width: 100%; min-height: 50px; padding: 12px; border-radius: 12px;
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+      border: 1.5px solid #f87171; color: #ffffff; font-size: 17px; font-weight: 700;
+      font-family: var(--font-sans); cursor: pointer; box-shadow: 0 4px 18px rgba(220, 38, 38, 0.45);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-fire:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .shot-code-box {
+      background: #09140c; border: 2px dashed var(--amber-light); border-radius: 10px;
+      padding: 12px; text-align: center;
+    }
+    .shot-code-value {
+      font-size: 32px; font-weight: 800; letter-spacing: 6px; color: #fde047; font-family: var(--font-mono);
+    }
+
+    .fo-latest {
+      background: #0b120c; border: 1px solid #2c4430; border-radius: 8px;
+      padding: 10px; font-size: 12.5px; line-height: 1.5; color: #bbf7d0; min-height: 54px;
+    }
+
+    .fo-log {
+      max-height: 120px; overflow-y: auto; display: flex; flex-direction: column;
+      gap: 4px; font-size: 11px; color: var(--text-muted);
+    }
+    .fo-log-entry { background: #0e1710; border-left: 2px solid #38593d; padding: 4px 8px; border-radius: 0 4px 4px 0; }
+
+    .fdc-result-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px;
+    }
+    @media (min-width: 640px) { .fdc-result-grid { grid-template-columns: repeat(4, 1fr); } }
+    .fdc-stat {
+      background: #080d09; border: 1px solid #2b4230; border-radius: 8px; padding: 10px; text-align: center;
+    }
+
+    /* =========================================================================
+       7. MODALS
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.84);
+      display: none; align-items: center; justify-content: center; padding: 12px;
+    }
+    .modal-backdrop.visible { display: flex; }
+    .modal-card {
+      max-width: 960px; width: 100%; max-height: 88vh; border-radius: 14px;
+      border: 1px solid rgba(245, 158, 11, 0.65); display: flex; flex-direction: column; overflow: hidden;
+    }
+    .modal-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px; background: #0c120d; border-bottom: 1px solid #263829; }
+    .modal-body { overflow: auto; padding: 12px; }
+
+    table.firing-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: center; font-family: var(--font-mono); }
+    table.firing-table th, table.firing-table td { padding: 7px 6px; border: 1px solid #283b2b; }
+    table.firing-table th { background: #1b281e; color: #ecfccb; position: sticky; top: 0; }
+    table.firing-table tbody tr { cursor: pointer; }
+    table.firing-table tbody tr:hover { background: rgba(74, 222, 128, 0.14); }
+
+    .stage-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (min-width: 640px) { .stage-grid { grid-template-columns: repeat(5, 1fr); } }
+    .stage-card {
+      background: #121c14; border: 1px solid #2b4130; border-radius: 10px; padding: 10px 6px;
+      text-align: center; cursor: pointer; color: #e2ece3; font-family: var(--font-sans);
+      display: flex; flex-direction: column; gap: 4px; align-items: center;
+    }
+    .stage-card.current-stage { border-color: var(--amber-light); background: #282010; }
+    .stage-card:disabled { opacity: 0.38; cursor: not-allowed; }
+
+    .hidden { display: none !important; }
+    .footer-note {
+      max-width: 1560px; margin: 0 auto; padding: 12px 16px; text-align: center;
+      font-size: 11px; color: #6d8570; border-top: 1px solid #1d2a1f;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===================================================================== -->
+  <!-- TOP HEADER & MODE SWITCHER -->
+  <!-- ===================================================================== -->
+  <header class="hud-panel top-header">
+    <div class="header-inner">
+      <div class="brand-box">
+        <div class="unit-emblem" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#84cc16" stroke-width="2">
+            <circle cx="12" cy="12" r="8" />
+            <line x1="12" y1="2" x2="12" y2="22" />
+            <line x1="2" y1="12" x2="22" y2="12" />
+            <circle cx="12" cy="12" r="2.2" fill="#fbbf24" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">ร.17 พัน.2 ฝึกจำลองยิง ค.81 มม. (L7018 1:50,000)</h1>
+          <p class="brand-sub">UTM Zone 48P พิกัด 6 ตัว • ชายแดนไทย–กัมพูชา • M29A1 ส่วนบรรจุ 0–9 • ออฟไลน์ 100%</p>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <button id="btnModeSolo" class="hud-btn active-mode">🎯 โหมด 1: เล่นเดี่ยว (50 ด่าน)</button>
+        <button id="btnModeDual" class="hud-btn">📻 โหมด 2: ฝึกคู่ ผตน.–สอย.–พลยิง</button>
+        <button id="btnCampaignModal" class="hud-btn">🗺️ ด่าน <span id="hdrStageNum" class="mono">1/50</span></button>
+        <button id="btnOpenFdcModal" class="hud-btn sky-btn">📐 เครื่องมือ สอย. (FDC)</button>
+        <button id="btnFiringTable" class="hud-btn amber-btn">📋 ตารางยิง ค.81</button>
+        <select id="mapThemeSelect" class="hud-select" aria-label="โหมดแผนที่">
+          <option value="l7018" selected>L7018 (กลางวัน)</option>
+          <option value="tactical">ยุทธวิธี (Dark)</option>
+          <option value="night">กลางคืน (NVG)</option>
+        </select>
+        <button id="btnAudio" class="hud-btn">🔊 เสียง</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- DUAL/TEAM MODE BAR (MISSION CODE & 3 ROLES: FO / FDC / GUN LINE) -->
+  <!-- ===================================================================== -->
+  <div style="padding: 0 12px;">
+    <div id="dualModeBar" class="hud-panel role-bar">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+        <span style="font-weight:700; color:#38bdf8;">📻 รหัสภารกิจ (ออฟไลน์ตรงกันทุกเครื่อง):</span>
+        <input id="missionCodeInput" type="text" value="172-01" maxlength="12" class="hud-input mono" style="width:110px; font-weight:700; color:#fde047; text-transform:uppercase;" />
+        <button id="btnLoadMissionCode" class="hud-btn active-mode">โหลดภารกิจ</button>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;" id="roleButtons">
+        <button data-role="FO" class="hud-btn active-mode">1. ผตน. (FO - แผนที่)</button>
+        <button data-role="FDC" class="hud-btn">2. สอย. (FDC - คำนวณ)</button>
+        <button data-role="GUN" class="hud-btn">3. พลยิง ค.81 (Gun Line)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- COORDINATES & MISSION STATUS STRIP -->
+  <!-- ===================================================================== -->
+  <div style="padding: 0 12px;">
+    <div class="hud-panel status-strip">
+      <div class="coord-group mono">
+        <span class="coord-badge coord-gun">🔵 ที่ตั้งยิง ค.81: <strong id="badgeGunGrid">445 805</strong></span>
+        <span class="coord-badge coord-op">💠 ผตน. (OP): <strong id="badgeOpGrid">431 818</strong></span>
+        <span id="badgeWindTop" class="coord-badge" style="color:#bae6fd;">🌬️ ลม: 0.0 ม./วิ</span>
+      </div>
+
+      <div class="coord-group" id="targetCoordBadges">
+        <!-- Populated dynamically with Target A/B/C 6-digit grid badges -->
+      </div>
+
+      <div class="coord-group mono" style="font-size:11.5px;">
+        <span class="coord-badge" style="color:#fca5a5;">HE: <strong id="ammoHE">24</strong></span>
+        <span class="coord-badge" style="color:#bae6fd;">SMK: <strong id="ammoSMOKE">8</strong></span>
+        <span class="coord-badge" style="color:#fde68a;">ILM: <strong id="ammoILLUM">6</strong></span>
+        <span id="starSummaryBadge" class="coord-badge" style="color:#fbbf24;">⭐ 0/150</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE -->
+  <!-- ===================================================================== -->
+  <main id="workspaceMain" class="workspace">
+
+    <!-- LEFT COLUMN: L7018 1:50,000 MAP + 2D 81MM CREW + FDC FULL BOARD -->
+    <section class="col-stack" id="leftColumn">
+
+      <!-- 1. L7018 1:50,000 MAP CARD (Hidden in Dual-GUN & Dual-FDC roles) -->
+      <div id="mapCard" class="hud-panel card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="dot dot-green"></span>
+            <span id="mapHeaderTitle">แผนที่ L7018 1:50,000 (UTM 48P ชายแดนไทย–กัมพูชา • 5×5 กม.)</span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+            <label for="customMapFile" class="hud-btn" style="display:inline-flex; align-items:center; min-height:32px; font-size:11px;">
+              🖼️ นำเข้าภาพแผนที่ (.jpg/.png)
+            </label>
+            <input id="customMapFile" type="file" accept="image/*" style="display:none;" />
+            <button id="btnClearCustomMap" class="hud-btn danger-btn hidden" style="min-height:32px; font-size:11px;">ลบภาพ</button>
+            <button id="btnRestartStage" class="hud-btn" style="min-height:32px; font-size:11px;">🔄 เริ่มใหม่</button>
+          </div>
+        </div>
+
+        <div id="mapContainer" class="map-container">
+          <canvas id="mapCanvas"></canvas>
+
+          <div id="cursorCoordHud" class="cursor-coord-hud">พิกัดเคอร์เซอร์: 48P 445 825</div>
+
+          <div class="map-legend">
+            <span>🔵 ค.81 (GUN)</span>
+            <span>💠 ผตน. (OP)</span>
+            <span>🔴 ข้าศึก (A/B/C)</span>
+            <span>— เขตแดน/สันปันน้ำ</span>
+          </div>
+
+          <!-- Victory / Out of Ammo Overlay -->
+          <div id="missionResultBanner" class="mission-overlay" style="display:none;">
+            <div id="missionResultCard" class="hud-panel mission-box">
+              <div id="bannerIcon" style="font-size:36px;">🎯</div>
+              <h2 id="bannerTitle" style="margin:4px 0; font-size:20px; color:#4ade80;">ผ่านด่านสำเร็จ!</h2>
+              <div id="bannerStars" style="font-size:26px; letter-spacing:4px; margin:4px 0;">⭐⭐⭐</div>
+              <p id="bannerDetail" style="font-size:13px; color:#d8e6da; margin:8px 0;"></p>
+              <div style="display:flex; gap:8px; margin-top:12px;">
+                <button id="btnRetryOverlay" class="hud-btn" style="flex:1; min-height:42px;">🔄 เล่นใหม่</button>
+                <button id="btnNextStageOverlay" class="hud-btn active-mode" style="flex:1; min-height:42px;">ด่านต่อไป →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. FULL FDC (สอย.) BOARD CARD (Shown in Dual-FDC Role) -->
+      <div id="fdcMainCard" class="hud-panel card hidden">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="dot dot-sky"></span>
+            <span>📐 กระดานคำนวณ สอย. (ศูนย์อำนวยการยิง ค.81 มม. — FDC)</span>
+          </div>
+          <span class="mono" style="font-size:11px; color:#38bdf8;">UTM 48P • 6400 MILS</span>
+        </div>
+        <div class="pad-box" id="fdcInlineContainer"></div>
+      </div>
+
+      <!-- 3. 2D 81MM MORTAR CREW & SIDE ELEVATION PROFILE -->
+      <div id="profileCard" class="hud-panel card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="dot dot-amber"></span>
+            <span>มุมมองด้านข้าง 2D: ชุดพลยิง ค.81 มม. (M29A1) &amp; วิถีกระสุน</span>
+          </div>
+          <div class="mono" style="font-size:11px; color:#8ea692; display:flex; gap:10px;">
+            <span>ยอดวิถี: <strong id="hudApex" style="color:#fbbf24;">-- ม.</strong></span>
+            <span>เวลาบิน (TOF): <strong id="hudTof" style="color:#4ade80;">-- วิ</strong></span>
+          </div>
+        </div>
+        <div id="profileContainer" class="profile-container">
+          <canvas id="profileCanvas"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- RIGHT COLUMN: FO RADIO / SHOT CODE DECODER / 81MM FIRE CONTROL PANEL -->
+    <aside class="col-stack" id="rightColumn">
+
+      <!-- A. FO DUAL-MODE SHOT CODE INPUT CARD (Shown ONLY in Dual-FO role) -->
+      <div id="foCodeInputCard" class="hud-panel card pad-box hidden">
+        <div class="card-title" style="color:#fbbf24; font-size:13.5px;">
+          <span>📡</span>
+          <span>รับรหัสกระสุน 4 หลักจากพลยิง ค.81</span>
+        </div>
+        <p style="margin:0; font-size:12px; color:#9cb39e; line-height:1.5;">
+          1. อ่านพิกัด 6 ตัวของเป้าหมายบนแผนที่ แล้ววอแจ้ง <strong>สอย.</strong><br/>
+          2. เมื่อพลยิง ค.81 ยิงแล้ว ให้กรอก <strong>รหัสกระสุน 4 หลัก</strong> ด้านล่างเพื่อดูจุดระเบิดจริงและสั่งปรับยิง (ห้วงควบ)
+        </p>
+        <div style="display:flex; gap:8px;">
+          <input id="foShotCodeInput" type="text" maxlength="4" placeholder="เช่น A7K2" class="hud-input mono" style="flex:1; font-size:18px; font-weight:700; text-align:center; letter-spacing:4px; text-transform:uppercase; color:#fde047;" />
+          <button id="btnDecodeShotCode" class="hud-btn active-mode" style="min-width:120px; font-size:13px;">💥 ดูจุดตก</button>
+        </div>
+      </div>
+
+      <!-- B. FO RADIO LOG -->
+      <div id="foRadioCard" class="hud-panel card pad-box">
+        <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #243527; padding-bottom:8px;">
+          <div class="card-title" style="font-size:13px; color:#fbbf24;">
+            <span>📻</span>
+            <span>วิทยุผู้ตรวจการณ์หน้า (ผตน. / FO)</span>
+          </div>
+          <span id="shotCounterBadge" class="mono" style="font-size:11px; padding:3px 8px; border-radius:6px; background:#18261a; border:1px solid #2e4632; color:#4ade80;">ยิงแล้ว: 0 นัด</span>
+        </div>
+        <div id="foLatestBox" class="fo-latest">
+          ผตน.: "พร้อมปฏิบัติการ ค.81 มม.! อ่านพิกัด 6 ตัวบนแผนที่ L7018 หรือเปิดเครื่องมือ สอย. เพื่อคำนวณมุมภาคและระยะยิง"
+        </div>
+        <div id="foLogList" class="fo-log"></div>
+      </div>
+
+      <!-- C. 81MM FIRE CONTROL PANEL (Hidden in Dual-FO & Dual-FDC roles) -->
+      <div id="fireControlCard" class="hud-panel card pad-box" style="gap:11px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #243527; padding-bottom:8px;">
+          <span style="font-size:14px; font-weight:700; color:#ecfccb;">แผงควบคุมการยิง ค.81 มม. (M29A1)</span>
+          <span class="mono" style="font-size:10.5px; color:#4ade80;">CHARGE 0–9</span>
+        </div>
+
+        <!-- Gun Line Shot Code Display (Shown in Dual-GUN role) -->
+        <div id="gunShotCodeBox" class="shot-code-box hidden">
+          <div style="font-size:11.5px; color:#fde68a; margin-bottom:4px;">รหัสกระสุนล่าสุด (วอแจ้ง ผตน. เพื่อดูจุดตก)</div>
+          <div id="gunShotCodeValue" class="shot-code-value">----</div>
+        </div>
+
+        <!-- Ammo Selector -->
+        <div>
+          <div class="ctrl-label"><span>ชนิดลูกระเบิด ค.81 มม.</span></div>
+          <div class="grid-3" id="ammoButtons">
+            <button data-ammo="HE" class="btn-toggle active-he">
+              <div style="font-weight:700; font-size:12px;">💥 HE</div>
+              <div style="font-size:9.5px; opacity:0.85;">M374A2 (20ม.)</div>
+            </button>
+            <button data-ammo="SMOKE" class="btn-toggle">
+              <div style="font-weight:700; font-size:12px;">💨 SMOKE</div>
+              <div style="font-size:9.5px; opacity:0.85;">ควัน M375A2</div>
+            </button>
+            <button data-ammo="ILLUM" class="btn-toggle">
+              <div style="font-weight:700; font-size:12px;">☀️ ILLUM</div>
+              <div style="font-size:9.5px; opacity:0.85;">ส่องแสง M301A3</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Firing Mode -->
+        <div>
+          <div class="ctrl-label"><span>โหมดการยิง</span></div>
+          <div class="grid-2" id="modeButtons">
+            <button data-mode="ADJUST" class="btn-toggle active-green" style="font-size:12px;">🎯 ยิงปรับ (1 นัด)</button>
+            <button data-mode="FFE" class="btn-toggle" style="font-size:12px;">🔥 ยิงหาผล FFE (3 นัด)</button>
+          </div>
+        </div>
+
+        <!-- Charge 0-9 -->
+        <div>
+          <div class="ctrl-label">
+            <span>ส่วนบรรจุ (CHARGE 0–9)</span>
+            <span id="chargeRangeInfo" class="mono" style="font-size:11px; color:#fbbf24;">400 – 1,850 ม.</span>
+          </div>
+          <div class="grid-5" id="chargeButtons">
+            <button data-charge="0" class="btn-toggle" style="font-weight:700;">0</button>
+            <button data-charge="1" class="btn-toggle" style="font-weight:700;">1</button>
+            <button data-charge="2" class="btn-toggle" style="font-weight:700;">2</button>
+            <button data-charge="3" class="btn-toggle" style="font-weight:700;">3</button>
+            <button data-charge="4" class="btn-toggle active-green" style="font-weight:700;">4</button>
+            <button data-charge="5" class="btn-toggle" style="font-weight:700;">5</button>
+            <button data-charge="6" class="btn-toggle" style="font-weight:700;">6</button>
+            <button data-charge="7" class="btn-toggle" style="font-weight:700;">7</button>
+            <button data-charge="8" class="btn-toggle" style="font-weight:700;">8</button>
+            <button data-charge="9" class="btn-toggle" style="font-weight:700;">9</button>
+          </div>
+        </div>
+
+        <!-- Azimuth / Direction (MILS 0-6400 or METERS) -->
+        <div class="slider-box">
+          <div class="ctrl-label">
+            <label for="azSlider">มุมทิศ / มุมภาค (AZIMUTH)</label>
+            <div style="display:flex; gap:4px;" id="azUnitButtons">
+              <button data-azunit="MILS" class="btn-toggle active-sky" style="min-height:30px; padding:2px 8px; font-size:10.5px;">มิลเลียม (6400)</button>
+              <button data-azunit="METERS" class="btn-toggle" style="min-height:30px; padding:2px 8px; font-size:10.5px;">เมตร (ซ้าย-ขวา)</button>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <span id="azHint" class="mono" style="font-size:10.5px; color:#8ea692;">0 – 6,399 มล. (ทิศเหนือ = 0)</span>
+            <strong id="azReadout" class="mono" style="font-size:14px; color:#4ade80;">0 มล. (0.0°)</strong>
+          </div>
+          <input id="azSlider" type="range" min="0" max="6399" step="1" value="0" class="tactical-slider" />
+          <div class="grid-6" id="azFineButtons">
+            <button data-az="-100" class="btn-fine">-100</button>
+            <button data-az="-10" class="btn-fine">-10</button>
+            <button data-az="-1" class="btn-fine">-1</button>
+            <button data-az="1" class="btn-fine">+1</button>
+            <button data-az="10" class="btn-fine">+10</button>
+            <button data-az="100" class="btn-fine">+100</button>
+          </div>
+        </div>
+
+        <!-- Elevation (MILS 800-1511 / DEG / METERS) -->
+        <div class="slider-box">
+          <div class="ctrl-label">
+            <label for="elSlider">มุมสูงลำกล้อง (ELEVATION)</label>
+            <div style="display:flex; gap:4px;" id="elUnitButtons">
+              <button data-elunit="MILS" class="btn-toggle active-sky" style="min-height:28px; padding:2px 6px; font-size:10px;">มล.</button>
+              <button data-elunit="DEG" class="btn-toggle" style="min-height:28px; padding:2px 6px; font-size:10px;">องศา</button>
+              <button data-elunit="METERS" class="btn-toggle" style="min-height:28px; padding:2px 6px; font-size:10px;">เมตร</button>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:baseline;">
+            <span id="elRangeEst" class="mono" style="font-size:11px; color:#fbbf24;">ระยะตาราง: 1,500 ม.</span>
+            <strong id="elReadout" class="mono" style="font-size:14px; color:#4ade80;">1,156 มล. (65.0°)</strong>
+          </div>
+          <input id="elSlider" type="range" min="800" max="1511" step="1" value="1156" class="tactical-slider" />
+          <div class="grid-6" id="elFineButtons">
+            <button data-el="-50" class="btn-fine">-50</button>
+            <button data-el="-10" class="btn-fine">-10</button>
+            <button data-el="-1" class="btn-fine">-1</button>
+            <button data-el="1" class="btn-fine">+1</button>
+            <button data-el="10" class="btn-fine">+10</button>
+            <button data-el="50" class="btn-fine">+50</button>
+          </div>
+          <div style="font-size:10px; color:#7a947d; margin-top:6px;">* ไม่มีเส้นช่วยเล็งก่อนยิง (แรงลมและความต่างระดับความสูงมีผลจริง)</div>
+        </div>
+
+        <button id="btnFire" class="btn-fire">
+          <span>🔥</span>
+          <span id="btnFireLabel">ยิง ค.81! (FIRE 1 นัด)</span>
+        </button>
+      </div>
+
+    </aside>
+  </main>
+
+  <footer class="footer-note">
+    ร.17 พัน.2 ฝึกจำลองยิง ค.81 มม. (L7018 1:50,000) — พิกัด 6 ตัว UTM 48P • โหมดเดี่ยว 50 ด่าน &amp; ฝึกคู่ ผตน.–สอย.–พลยิง • ออฟไลน์ 100%
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: FDC (สอย.) CALCULATOR -->
+  <!-- ===================================================================== -->
+  <div id="fdcModal" class="modal-backdrop" style="display:none;">
+    <div class="hud-panel modal-card" style="border-color:rgba(56, 189, 248, 0.7);">
+      <div class="card-header" style="padding:10px 14px;">
+        <div>
+          <div style="font-size:15px; font-weight:700; color:#38bdf8;">📐 เครื่องมือ สอย. (ศูนย์อำนวยการยิง ค.81 มม. — FDC)</div>
+          <div style="font-size:11px; color:#9cb39e;">กรอกพิกัด 6 ตัวของเป้าหมายเพื่อคำนวณ มุมภาค (6400 มล.), ระยะ, ส่วนบรรจุ และมุมสูงอัตโนมัติ</div>
+        </div>
+        <button id="btnCloseFdcModal" class="hud-btn" style="font-weight:700;">✕ ปิด</button>
+      </div>
+      <div class="modal-body" id="fdcModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: 81MM M29A1 FIRING TABLE -->
+  <!-- ===================================================================== -->
+  <div id="firingTableModal" class="modal-backdrop" style="display:none;">
+    <div class="hud-panel modal-card">
+      <div class="card-header" style="padding:10px 14px;">
+        <div>
+          <div style="font-size:15px; font-weight:700; color:#fbbf24;">📋 ตารางยิง ค.81 มม. M29A1 (HE M374A2 / SMOKE / ILLUM)</div>
+          <div style="font-size:11px; color:#9cb39e;">แตะที่แถวเพื่อตั้งค่าส่วนบรรจุและมุมสูงเข้าแผงควบคุมทันที</div>
+        </div>
+        <button id="btnCloseTable" class="hud-btn" style="font-weight:700;">✕ ปิด</button>
+      </div>
+      <div class="modal-tabs" id="tableChargeTabs"></div>
+      <div class="modal-body" id="firingTableBody"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: 50-STAGE CAMPAIGN SELECTOR -->
+  <!-- ===================================================================== -->
+  <div id="campaignModal" class="modal-backdrop" style="display:none;">
+    <div class="hud-panel modal-card" style="border-color:rgba(74, 222, 128, 0.65);">
+      <div class="card-header" style="padding:10px 14px;">
+        <div>
+          <div style="font-size:15px; font-weight:700; color:#4ade80;">🗺️ แคมเปญฝึกยิง ค.81 มม. (50 ด่าน ชายแดนไทย–กัมพูชา)</div>
+          <div style="font-size:11px; color:#9cb39e;">5 ระดับความยาก • เป้าหมาย 1–3 จุด • กลางวัน &amp; กลางคืน (NVG)</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button id="btnInstructorMode" class="hud-btn active-mode" style="min-height:34px; font-size:11px;">🔓 โหมดครูฝึก: ปลดล็อก 50 ด่าน</button>
+          <button id="btnCloseCampaign" class="hud-btn" style="font-weight:700;">✕ ปิด</button>
+        </div>
+      </div>
+      <div class="modal-tabs" id="campaignTierTabs">
+        <button data-tier="1" class="btn-toggle active-green" style="min-height:34px; padding:4px 10px; font-size:11px;">ระดับ 1 (1–10)</button>
+        <button data-tier="2" class="btn-toggle" style="min-height:34px; padding:4px 10px; font-size:11px;">ระดับ 2 (11–20)</button>
+        <button data-tier="3" class="btn-toggle" style="min-height:34px; padding:4px 10px; font-size:11px;">ระดับ 3 (21–30)</button>
+        <button data-tier="4" class="btn-toggle" style="min-height:34px; padding:4px 10px; font-size:11px;">ระดับ 4 (31–40 NVG)</button>
+        <button data-tier="5" class="btn-toggle" style="min-height:34px; padding:4px 10px; font-size:11px;">ระดับ 5 (41–50 สุดโหด)</button>
+      </div>
+      <div class="modal-body" id="campaignModalBody"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT ENGINE: 81MM BALLISTICS, 1:50,000 UTM 48P, FDC, 50 STAGES -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONSTANTS & 81MM M29A1 BALLISTIC TABLE (CHARGES 0–9)
+      // =========================================================================
+      const GRAVITY = 9.81;
+      const MILS_PER_DEG = 6400 / 360;
+      const MAP_SIZE = 5000; // 5,000m x 5,000m (5x5 km)
+      const BASE_EAST = 42;  // Easting 42..47 (42000..47000)
+      const BASE_NORTH = 80; // Northing 80..85 (80000..85000)
+      const HE_KILL_R = 20;
+      const HE_CAS_R = 40;
+      const STORAGE_KEY = 'r17p2_mortar81_v1';
+
+      // M29A1 Charge specs: { ch, v0 (m/s), minR, maxR, cep }
+      const M81_CHARGES = [
+        { ch: 0, v0: 66,  minR: 75,   maxR: 440,  cep: 12 },
+        { ch: 1, v0: 93,  minR: 150,  maxR: 880,  cep: 15 },
+        { ch: 2, v0: 115, minR: 250,  maxR: 1340, cep: 18 },
+        { ch: 3, v0: 134, minR: 350,  maxR: 1820, cep: 21 },
+        { ch: 4, v0: 152, minR: 450,  maxR: 2350, cep: 24 },
+        { ch: 5, v0: 169, minR: 600,  maxR: 2900, cep: 27 },
+        { ch: 6, v0: 184, minR: 750,  maxR: 3440, cep: 30 },
+        { ch: 7, v0: 197, minR: 900,  maxR: 3950, cep: 33 },
+        { ch: 8, v0: 207, minR: 1050, maxR: 4360, cep: 36 },
+        { ch: 9, v0: 215, minR: 1200, maxR: 4700, cep: 40 }
+      ];
+
+      const AMMO_META = {
+        HE:    { name: 'HE M374A2',    color: '#ef4444', trail: '#ea580c', shellFill: '#3f5a2c', shellBand: '#facc15' },
+        SMOKE: { name: 'SMOKE M375A2', color: '#0284c7', trail: '#38bdf8', shellFill: '#64748b', shellBand: '#e2e8f0' },
+        ILLUM: { name: 'ILLUM M301A3', color: '#d97706', trail: '#16a34a', shellFill: '#e5e7eb', shellBand: '#f59e0b' }
+      };
+
+      const TARGET_TYPES = {
+        squad:  { id: 'squad',  label: 'หมู่ทหารข้าศึก',   hp: 1 },
+        truck:  { id: 'truck',  label: 'รถลำเลียงข้าศึก',   hp: 1 },
+        ammo:   { id: 'ammo',   label: 'คลังกระสุนสนาม',   hp: 1 },
+        bunker: { id: 'bunker', label: 'บังเกอร์แข็งแรง',   hp: 2 },
+        mortar: { id: 'mortar', label: 'ฐาน ค. ข้าศึก',     hp: 2 },
+        hq:     { id: 'hq',     label: 'ที่บังคับการข้าศึก', hp: 2 }
+      };
+
+      // =========================================================================
+      // 2. DETERMINISTIC PRNG & 6-DIGIT UTM GRID HELPERS
+      // =========================================================================
+      function hashString(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) {
+          h ^= str.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        return Math.abs(h) % 233280;
+      }
+
+      function createRng(seed) {
+        let s = (Math.abs(seed) * 9301 + 49297) % 233280;
+        return () => {
+          s = (s * 9301 + 49297) % 233280;
+          return s / 233280;
+        };
+      }
+
+      // Convert map coordinates (mx: 0..5000, my: 0..5000) to 6-digit UTM Grid (e.g. "445 812")
+      function worldToGrid6(mx, my) {
+        const eTotal = BASE_EAST * 1000 + Math.max(0, Math.min(4999, mx));
+        const nTotal = BASE_NORTH * 1000 + Math.max(0, Math.min(4999, my));
+        const e3 = String(Math.floor(eTotal / 100)).padStart(3, '0');
+        const n3 = String(Math.floor(nTotal / 100)).padStart(3, '0');
+        return `${e3} ${n3}`;
+      }
+
+      // Parse 6-digit grid string (e.g., "445812" or "445 812") to map meters (center of 100m square)
+      function grid6ToWorld(str) {
+        const digits = String(str || '').replace(/\D/g, '');
+        if (digits.length !== 6) return null;
+        const e3 = Number(digits.slice(0, 3));
+        const n3 = Number(digits.slice(3, 6));
+        const mx = (e3 * 100 + 50) - BASE_EAST * 1000;
+        const my = (n3 * 100 + 50) - BASE_NORTH * 1000;
+        if (mx < 0 || mx > MAP_SIZE || my < 0 || my > MAP_SIZE) return null;
+        return { x: mx, y: my };
+      }
+
+      // =========================================================================
+      // 3. 4-CHARACTER SHOT CODE ENCODER / DECODER (OFFLINE DUAL MODE)
+      // =========================================================================
+      const AMMO_LIST = ['HE', 'SMOKE', 'ILLUM'];
+
+      function encodeShotCode(ammo, charge, azMils, elMils) {
+        const aIdx = Math.max(0, AMMO_LIST.indexOf(ammo));
+        const ch = Math.max(0, Math.min(9, charge));
+        const azIdx = Math.max(0, Math.min(319, Math.round((((azMils % 6400) + 6400) % 6400) / 20)));
+        const elIdx = Math.max(0, Math.min(173, Math.round((Math.max(800, Math.min(1511, elMils)) - 800) / (711 / 173))));
+        const packed = ((aIdx * 10 + ch) * 320 + azIdx) * 174 + elIdx;
+        return packed.toString(36).toUpperCase().padStart(4, '0');
+      }
+
+      function decodeShotCode(codeStr) {
+        const clean = String(codeStr || '').trim().toUpperCase().replace(/[^0-9A-Z]/g, '');
+        if (clean.length !== 4) return null;
+        const packed = parseInt(clean, 36);
+        if (isNaN(packed) || packed < 0 || packed >= 30 * 320 * 174) return null;
+        const elIdx = packed % 174;
+        const r1 = Math.floor(packed / 174);
+        const azIdx = r1 % 320;
+        const r2 = Math.floor(r1 / 320);
+        const ch = r2 % 10;
+        const aIdx = Math.floor(r2 / 10);
+        if (aIdx < 0 || aIdx > 2) return null;
+        return {
+          ammo: AMMO_LIST[aIdx],
+          charge: ch,
+          azMils: (azIdx * 20) % 6400,
+          elMils: Math.round(800 + elIdx * (711 / 173))
+        };
+      }
+
+      // =========================================================================
+      // 4. BALLISTICS HELPERS (M29A1)
+      // =========================================================================
+      function rangeFromChargeElev(charge, elMils) {
+        const spec = M81_CHARGES[charge] || M81_CHARGES[4];
+        const deg = elMils / MILS_PER_DEG;
+        const rad = (deg * Math.PI) / 180;
+        return Math.round((spec.v0 * spec.v0 * Math.sin(2 * rad)) / GRAVITY);
+      }
+
+      function elevMilsFromChargeRange(charge, targetRange) {
+        const spec = M81_CHARGES[charge] || M81_CHARGES[4];
+        const maxR = (spec.v0 * spec.v0) / GRAVITY;
+        const ratio = Math.max(0.05, Math.min(0.999, targetRange / maxR));
+        // High-angle mortar solution: 90 - 0.5 * asin(ratio)
+        const deg = 90 - 0.5 * (Math.asin(ratio) * 180 / Math.PI);
+        return Math.max(800, Math.min(1511, Math.round(deg * MILS_PER_DEG)));
+      }
+
+      function recommendFdcSolution(gunPos, targetPos, ammoType) {
+        const dx = targetPos.x - gunPos.x;
+        const dy = targetPos.y - gunPos.y;
+        const dist = Math.hypot(dx, dy);
+        let azRad = Math.atan2(dx, dy);
+        if (azRad < 0) azRad += Math.PI * 2;
+        const azMils = Math.round((azRad * 180 / Math.PI) * MILS_PER_DEG) % 6400;
+
+        // Pick optimal charge where targetRange is roughly 65%-88% of max range
+        let chosen = M81_CHARGES[4];
+        for (let i = 0; i < M81_CHARGES.length; i++) {
+          const c = M81_CHARGES[i];
+          if (ammoType === 'ILLUM' && (c.ch < 2 || c.ch > 8)) continue;
+          if (dist >= c.minR && dist <= c.maxR * 0.94) {
+            chosen = c;
+            break;
+          }
+          if (dist <= c.maxR) chosen = c;
+        }
+        const elMils = elevMilsFromChargeRange(chosen.ch, dist);
+        const elDeg = (elMils / MILS_PER_DEG).toFixed(1);
+        return { dist: Math.round(dist), azMils, charge: chosen.ch, elMils, elDeg };
+      }
+
+      // =========================================================================
+      // 5. 50-STAGE CAMPAIGN GENERATOR
+      // =========================================================================
+      function getStageConfig(stageNum) {
+        const n = Math.max(1, Math.min(50, stageNum));
+        const rng = createRng(n * 193 + 41);
+        const tier = Math.ceil(n / 10);
+
+        let targetCount = 1, windMin = 0, windMax = 2, hillAmp = 45, minR = 650, maxR = 1900, isNight = false;
+        let ammo = { HE: 24, SMOKE: 8, ILLUM: 6 };
+        let pool = ['squad', 'truck', 'ammo'];
+        let title = 'ยิงปรับเป้าหมายเดี่ยว';
+
+        if (tier === 1) {
+          targetCount = n <= 3 ? 1 : 2;
+          windMin = 0; windMax = 2; hillAmp = 50; minR = 650; maxR = 1950;
+          title = n <= 3 ? 'ฝึกยิงปรับ ค.81 พื้นฐาน' : 'ทำลายเป้าหมายคู่ชายแดน';
+        } else if (tier === 2) {
+          targetCount = 2; windMin = 2; windMax = 5; hillAmp = 90; minR = 1100; maxR = 2900;
+          ammo = { HE: 20, SMOKE: 8, ILLUM: 6 };
+          title = 'ยิงสนับสนุนระยะกลาง 2 เป้าหมาย';
+        } else if (tier === 3) {
+          targetCount = n <= 24 ? 2 : 3; windMin = 4; windMax = 8; hillAmp = 140; minR = 1400; maxR = 3600;
+          ammo = { HE: 18, SMOKE: 8, ILLUM: 6 }; pool = ['bunker', 'squad', 'truck', 'ammo'];
+          title = 'ทำลายบังเกอร์บนเนินสูงข่ม';
+        } else if (tier === 4) {
+          targetCount = 3; windMin = 5; windMax = 10; hillAmp = 150; minR = 1200; maxR = 3100;
+          isNight = true; ammo = { HE: 20, SMOKE: 6, ILLUM: 10 }; pool = ['bunker', 'mortar', 'truck', 'squad'];
+          title = 'ยุทธการกลางคืนส่องแสง (NVG)';
+        } else {
+          targetCount = 3; windMin = 7; windMax = 13; hillAmp = 180; minR = 1600; maxR = 4450;
+          isNight = (n % 2 === 0); ammo = { HE: 18, SMOKE: 6, ILLUM: isNight ? 10 : 6 };
+          pool = ['bunker', 'mortar', 'hq', 'ammo'];
+          title = n === 50 ? 'ภารกิจบอส 50: กวาดล้างที่บังคับการข้าศึก' : 'ยุทธการชายแดนขั้นสูง ร.17 พัน.2';
+        }
+
+        return {
+          stage: n, tier, title, targetCount, isNight, ammo, pool, hillAmp, minR, maxR,
+          windSpeed: Number((windMin + rng() * (windMax - windMin)).toFixed(1)),
+          windDirDeg: Math.floor(rng() * 360)
+        };
+      }
+
+      // =========================================================================
+      // 6. STATE & PERSISTENCE
+      // =========================================================================
+      function loadProgress() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            return { unlockedStage: Number(p.unlockedStage) || 1, stars: p.stars || {}, instructorMode: p.instructorMode !== false };
+          }
+        } catch (e) {}
+        return { unlockedStage: 1, stars: {}, instructorMode: true };
+      }
+
+      function saveProgress() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress)); } catch (e) {}
+      }
+
+      const state = {
+        appMode: 'SOLO', // 'SOLO' | 'DUAL'
+        dualRole: 'FO',  // 'FO' | 'FDC' | 'GUN'
+        missionCode: '172-01',
+        currentStage: 1,
+        stageConfig: null,
+        progress: loadProgress(),
+        campaignModalTier: 1,
+
+        mapTheme: 'l7018',
+        customMapImg: null,
+        audioEnabled: true,
+
+        ammo: 'HE',
+        firingMode: 'ADJUST',
+        charge: 4,
+        azUnit: 'MILS', // 'MILS' | 'METERS'
+        elUnit: 'MILS', // 'MILS' | 'DEG' | 'METERS'
+        azMils: 0,
+        azMeters: 0,
+        elMils: 1156,
+        foTargetLock: 'AUTO',
+
+        gunPos: { x: 2500, y: 450, z: 220 },
+        opPos:  { x: 1400, y: 1600, z: 260 },
+        targets: [],
+        ammoRemaining: { HE: 24, SMOKE: 8, ILLUM: 6 },
+        stageEnded: false,
+
+        terrainHills: [],
+        borderPoints: [],
+        forestPatches: [],
+        riverPoints: [],
+        roadPoints: [],
+        namedHills: [],
+
+        windSpeed: 0, windDirDeg: 0, windVx: 0, windVy: 0,
+
+        shotCounter: 0,
+        heShotsUsed: 0,
+        shells: [],
+        activeProjectiles: [],
+        isFiringSalvo: false,
+        fdcLogs: [],
+
+        crewAnim: { active: false, phase: 'idle', t: 0, recoil: 0, muzzleFlash: 0, muzzleSmoke: [] },
+        explosions: [], craters: [], smokeClouds: [], illumFlares: []
+      };
+
+      // =========================================================================
+      // 7. DOM REFERENCES
+      // =========================================================================
+      const mapCanvas = document.getElementById('mapCanvas');
+      const mapCtx = mapCanvas.getContext('2d');
+      const profileCanvas = document.getElementById('profileCanvas');
+      const profileCtx = profileCanvas.getContext('2d');
+      const terrainCache = document.createElement('canvas');
+      const terrainCacheCtx = terrainCache.getContext('2d');
+      let terrainCacheDirty = true;
+
+      const elWorkspace = document.getElementById('workspaceMain');
+      const elDualBar = document.getElementById('dualModeBar');
+      const elMapCard = document.getElementById('mapCard');
+      const elFdcMainCard = document.getElementById('fdcMainCard');
+      const elProfileCard = document.getElementById('profileCard');
+      const elFoCodeInputCard = document.getElementById('foCodeInputCard');
+      const elFoRadioCard = document.getElementById('foRadioCard');
+      const elFireControlCard = document.getElementById('fireControlCard');
+      const elGunShotCodeBox = document.getElementById('gunShotCodeBox');
+      const elGunShotCodeVal = document.getElementById('gunShotCodeValue');
+
+      const elBadgeGun = document.getElementById('badgeGunGrid');
+      const elBadgeOp = document.getElementById('badgeOpGrid');
+      const elBadgeWind = document.getElementById('badgeWindTop');
+      const elTargetBadges = document.getElementById('targetCoordBadges');
+      const elCursorCoord = document.getElementById('cursorCoordHud');
+
+      const elAmmoHE = document.getElementById('ammoHE');
+      const elAmmoSMK = document.getElementById('ammoSMOKE');
+      const elAmmoILM = document.getElementById('ammoILLUM');
+      const elStarSummary = document.getElementById('starSummaryBadge');
+      const elHdrStageNum = document.getElementById('hdrStageNum');
+
+      const elAzSlider = document.getElementById('azSlider');
+      const elAzReadout = document.getElementById('azReadout');
+      const elAzHint = document.getElementById('azHint');
+      const elElSlider = document.getElementById('elSlider');
+      const elElReadout = document.getElementById('elReadout');
+      const elElRangeEst = document.getElementById('elRangeEst');
+      const elChargeRangeInfo = document.getElementById('chargeRangeInfo');
+
+      const elBtnFire = document.getElementById('btnFire');
+      const elBtnFireLabel = document.getElementById('btnFireLabel');
+      const elFoLatest = document.getElementById('foLatestBox');
+      const elFoLog = document.getElementById('foLogList');
+      const elShotCounter = document.getElementById('shotCounterBadge');
+      const elHudApex = document.getElementById('hudApex');
+      const elHudTof = document.getElementById('hudTof');
+
+      const elResultBanner = document.getElementById('missionResultBanner');
+      const elBannerIcon = document.getElementById('bannerIcon');
+      const elBannerTitle = document.getElementById('bannerTitle');
+      const elBannerStars = document.getElementById('bannerStars');
+      const elBannerDetail = document.getElementById('bannerDetail');
+      const elBtnNextStageOverlay = document.getElementById('btnNextStageOverlay');
+
+      // =========================================================================
+      // 8. WEB AUDIO SYNTHESIZER (DEEP 81MM THUMP, iOS SAFARI SAFE)
+      // =========================================================================
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.audioEnabled) return null;
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          return audioCtx;
+        } catch (e) { return null; }
+      }
+
+      function playClick() {
+        try {
+          const ctx = ensureAudio(); if (!ctx) return;
+          const now = ctx.currentTime;
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(850, now); o.frequency.exponentialRampToValueAtTime(280, now + 0.03);
+          g.gain.setValueAtTime(0.07, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.035);
+          o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.04);
+        } catch (e) {}
+      }
+
+      function play81mmThump() {
+        try {
+          const ctx = ensureAudio(); if (!ctx) return;
+          const now = ctx.currentTime;
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(115, now);
+          o.frequency.exponentialRampToValueAtTime(26, now + 0.34);
+          g.gain.setValueAtTime(0.8, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+          o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.4);
+        } catch (e) {}
+      }
+
+      function playExplosion(isHit) {
+        try {
+          const ctx = ensureAudio(); if (!ctx) return;
+          const now = ctx.currentTime;
+          const len = Math.floor(ctx.sampleRate * 0.75);
+          const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.2));
+          const src = ctx.createBufferSource(); src.buffer = buf;
+          const flt = ctx.createBiquadFilter(); flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(isHit ? 850 : 580, now);
+          flt.frequency.exponentialRampToValueAtTime(80, now + 0.7);
+          const g = ctx.createGain(); g.gain.setValueAtTime(isHit ? 0.75 : 0.55, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.75);
+          src.connect(flt); flt.connect(g); g.connect(ctx.destination); src.start(now);
+        } catch (e) {}
+      }
+
+      function playRadioBeep() {
+        try {
+          const ctx = ensureAudio(); if (!ctx) return;
+          const now = ctx.currentTime;
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = 'square'; o.frequency.setValueAtTime(1150, now);
+          g.gain.setValueAtTime(0.05, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.09);
+        } catch (e) {}
+      }
+
+      // =========================================================================
+      // 9. THAI-CAMBODIAN BORDER TERRAIN & MISSION LOADER
+      // =========================================================================
+      function getElevation(mx, my) {
+        let z = 180 + (my / MAP_SIZE) * 140; // Gradually rises toward the northern border ridge
+        for (let i = 0; i < state.terrainHills.length; i++) {
+          const h = state.terrainHills[i];
+          const dx = mx - h.x, dy = my - h.y;
+          z += h.amp * Math.exp(-(dx * dx + dy * dy) / (2 * h.sigma * h.sigma));
+        }
+        return Math.max(100, z);
+      }
+
+      function buildTerrainAndScenario(seed, cfg) {
+        const rng = createRng(seed);
+
+        // Border / Watershed ridge running East-West in northern sector
+        state.borderPoints = [];
+        const borderBaseY = 3300 + rng() * 600;
+        const bPhase = rng() * Math.PI * 2;
+        for (let x = 0; x <= MAP_SIZE; x += 200) {
+          state.borderPoints.push({ x, y: borderBaseY + Math.sin(x / 750 + bPhase) * 320 });
+        }
+
+        // Hills & High Ground (เนิน 500, ช่องเขา, ฯลฯ)
+        state.terrainHills = [];
+        state.namedHills = [];
+        const hillNames = ['เนิน 500', 'เนิน 469', 'ช่องเขาพระวิหาร', 'เนิน 385', 'สันเขาพนมดงรัก'];
+        for (let i = 0; i < 6; i++) {
+          const hx = 500 + rng() * 4000;
+          const hy = 900 + rng() * 3600;
+          const amp = (rng() > 0.2 ? 1 : -0.5) * (cfg.hillAmp * (0.55 + rng() * 0.65));
+          state.terrainHills.push({ x: hx, y: hy, amp, sigma: 450 + rng() * 500 });
+          if (i < hillNames.length && amp > 0) {
+            state.namedHills.push({ x: hx, y: hy, name: hillNames[i] });
+          }
+        }
+
+        // Forest patches
+        state.forestPatches = [];
+        for (let i = 0; i < 8; i++) {
+          state.forestPatches.push({
+            x: 300 + rng() * 4400, y: 300 + rng() * 4400,
+            rx: 260 + rng() * 380, ry: 200 + rng() * 300, rot: rng() * Math.PI
+          });
+        }
+
+        // Stream / Creek
+        state.riverPoints = [];
+        const ryBase = 1400 + rng() * 1400;
+        for (let x = 0; x <= MAP_SIZE; x += 200) {
+          state.riverPoints.push({ x, y: ryBase + Math.sin(x / 650 + seed) * 260 });
+        }
+
+        // Dirt Track / Patrol Road
+        state.roadPoints = [];
+        const rxBase = 1400 + rng() * 2200;
+        for (let y = 0; y <= MAP_SIZE; y += 200) {
+          state.roadPoints.push({ x: rxBase + Math.sin(y / 850) * 350, y });
+        }
+
+        // Gun Position (Southern sector) & OP Position (Mid-sector)
+        const gx = Math.round(1600 + rng() * 1800);
+        const gy = Math.round(350 + rng() * 450);
+        state.gunPos = { x: gx, y: gy, z: getElevation(gx, gy) };
+
+        const opSide = rng() > 0.5 ? 1 : -1;
+        const opx = Math.max(400, Math.min(4600, Math.round(gx + opSide * (800 + rng() * 800))));
+        const opy = Math.round(gy + 800 + rng() * 900);
+        state.opPos = { x: opx, y: opy, z: getElevation(opx, opy) };
+
+        // Wind
+        state.windSpeed = cfg.windSpeed;
+        state.windDirDeg = cfg.windDirDeg;
+        const wrad = (state.windDirDeg * Math.PI) / 180;
+        state.windVx = Math.sin(wrad) * state.windSpeed;
+        state.windVy = Math.cos(wrad) * state.windSpeed;
+
+        // Enemy Targets (A, B, C)
+        const codes = ['A', 'B', 'C'];
+        state.targets = [];
+        for (let i = 0; i < cfg.targetCount; i++) {
+          let tx = 2500, ty = 2500;
+          for (let tries = 0; tries < 30; tries++) {
+            const dist = cfg.minR + rng() * (cfg.maxR - cfg.minR);
+            const angle = (rng() - 0.5) * 1.15; // Spread in front of Gun Pos
+            tx = Math.round(gx + Math.sin(angle) * dist);
+            ty = Math.round(gy + Math.cos(angle) * dist);
+            if (tx < 350 || tx > 4650 || ty < gy + 450 || ty > 4750) continue;
+            if (!state.targets.some((o) => Math.hypot(o.x - tx, o.y - ty) < 550)) break;
+          }
+          const tKey = cfg.pool[Math.floor(rng() * cfg.pool.length)];
+          const cat = TARGET_TYPES[tKey];
+          state.targets.push({
+            code: codes[i], x: tx, y: ty, z: getElevation(tx, ty),
+            type: cat, hp: cat.hp, maxHp: cat.hp, destroyed: false
+          });
+        }
+
+        state.ammoRemaining = { ...cfg.ammo };
+        state.stageEnded = false;
+        state.foTargetLock = 'AUTO';
+        state.shotCounter = 0;
+        state.heShotsUsed = 0;
+        state.shells = [];
+        state.activeProjectiles = [];
+        state.isFiringSalvo = false;
+        state.explosions = [];
+        state.craters = [];
+        state.smokeClouds = [];
+        state.illumFlares = [];
+
+        state.mapTheme = cfg.isNight ? 'night' : 'l7018';
+        document.getElementById('mapThemeSelect').value = state.mapTheme;
+        terrainCacheDirty = true;
+
+        elResultBanner.classList.remove('visible');
+        elResultBanner.style.display = 'none';
+        elBtnFire.disabled = false;
+        elShotCounter.textContent = 'ยิงแล้ว: 0 นัด';
+        elFoLog.innerHTML = '';
+
+        updateTopBadges();
+        renderFdcBoard('fdcInlineContainer');
+        drawAll();
+      }
+
+      function loadSoloStage(stageNum) {
+        const cfg = getStageConfig(stageNum);
+        state.currentStage = cfg.stage;
+        state.stageConfig = cfg;
+        buildTerrainAndScenario(cfg.stage * 709 + 13, cfg);
+        elFoLatest.textContent = `ผตน.: "ด่าน ${cfg.stage}/50 (${cfg.title}) ที่ตั้งยิง ค.81 พิกัด ${worldToGrid6(state.gunPos.x, state.gunPos.y)} — ตรวจพบข้าศึก ${cfg.targetCount} จุด! เปิดเครื่องมือ สอย. หรือคำนวณมุมภาค-ระยะแล้วเริ่มยิงปรับได้"`;
+      }
+
+      function loadDualMission(code) {
+        const clean = (code || '172-01').trim().toUpperCase() || '172-01';
+        state.missionCode = clean;
+        document.getElementById('missionCodeInput').value = clean;
+        const seed = hashString(clean);
+        const rng = createRng(seed);
+        const cfg = {
+          stage: 0, tier: 3, title: `ภารกิจฝึกคู่ ${clean}`,
+          targetCount: 2 + (seed % 2), // 2 or 3 targets
+          isNight: false,
+          ammo: { HE: 30, SMOKE: 10, ILLUM: 8 },
+          pool: ['bunker', 'squad', 'truck', 'mortar'],
+          hillAmp: 110, minR: 1000, maxR: 3800,
+          windSpeed: Number((1 + rng() * 6).toFixed(1)),
+          windDirDeg: Math.floor(rng() * 360)
+        };
+        state.stageConfig = cfg;
+        buildTerrainAndScenario(seed, cfg);
+        elFoLatest.textContent = `ระบบฝึกคู่ (รหัส ${clean}): สร้างแผนที่ พิกัด ค.81 (${worldToGrid6(state.gunPos.x, state.gunPos.y)}), ผตน. (${worldToGrid6(state.opPos.x, state.opPos.y)}) และข้าศึก ${cfg.targetCount} จุดตรงกันทุกเครื่องแล้ว!`;
+      }
+
+      function updateTopBadges() {
+        elBadgeGun.textContent = worldToGrid6(state.gunPos.x, state.gunPos.y);
+        elBadgeOp.textContent = worldToGrid6(state.opPos.x, state.opPos.y);
+
+        const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        const dLbl = dirs[Math.round(state.windDirDeg / 45) % 8];
+        elBadgeWind.textContent = state.windSpeed === 0 ? '🌬️ ลม: สงบ' : `🌬️ ลม: ${state.windSpeed} ม./วิ (${dLbl})`;
+
+        elAmmoHE.textContent = String(state.ammoRemaining.HE);
+        elAmmoSMK.textContent = String(state.ammoRemaining.SMOKE);
+        elAmmoILM.textContent = String(state.ammoRemaining.ILLUM);
+
+        elHdrStageNum.textContent = `${state.currentStage}/50`;
+        const totalStars = Object.values(state.progress.stars).reduce((a, b) => a + b, 0);
+        elStarSummary.textContent = `⭐ ${totalStars}/150`;
+
+        // Hide target coordinates if Dual-GUN role!
+        elTargetBadges.innerHTML = '';
+        if (state.appMode === 'DUAL' && state.dualRole === 'GUN') {
+          elTargetBadges.innerHTML = '<span class="coord-badge" style="color:#fbbf24;">🔒 โหมดพลยิง: รอรับคำสั่งมุมทิศ-ส่วนบรรจุ-มุมสูงจาก สอย.</span>';
+          return;
+        }
+
+        state.targets.forEach((t) => {
+          const btn = document.createElement('button');
+          const g6 = worldToGrid6(t.x, t.y);
+          const icon = t.destroyed ? '✓' : (t.hp < t.maxHp ? '◐' : '🔴');
+          btn.className = `coord-badge coord-tgt mono ${t.destroyed ? 'destroyed' : ''} ${state.foTargetLock === t.code ? 'locked' : ''}`;
+          btn.textContent = `${icon} เป้า ${t.code}: ${g6}`;
+          btn.title = `${t.type.label} — แตะเพื่อล็อกเป้าให้ ผตน.`;
+          btn.addEventListener('click', () => {
+            playClick();
+            state.foTargetLock = state.foTargetLock === t.code ? 'AUTO' : t.code;
+            updateTopBadges();
+          });
+          elTargetBadges.appendChild(btn);
+        });
+      }
+
+      // =========================================================================
+      // 10. 3D BALLISTICS SIMULATION (81MM)
+      // =========================================================================
+      function getEffectiveAzMils() {
+        if (state.azUnit === 'MILS') return ((state.azMils % 6400) + 6400) % 6400;
+        const estR = Math.max(200, rangeFromChargeElev(state.charge, state.elMils));
+        const rad = Math.atan2(state.azMeters, estR);
+        return ((Math.round((rad * 180 / Math.PI) * MILS_PER_DEG) % 6400) + 6400) % 6400;
+      }
+
+      function simulate81mm(charge, azMils, elMils, ammoType, withDispersion) {
+        const spec = M81_CHARGES[charge] || M81_CHARGES[4];
+        let v0 = spec.v0;
+        let azRad = (azMils / 6400) * Math.PI * 2;
+        let elDeg = elMils / MILS_PER_DEG;
+
+        if (withDispersion) {
+          azRad += ((Math.random() - 0.5) * 1.4 * Math.PI) / 180;
+          elDeg += (Math.random() - 0.5) * 0.6;
+          v0 *= 1 + (Math.random() - 0.5) * (spec.cep / 1200);
+        }
+
+        const elRad = (elDeg * Math.PI) / 180;
+        const vh = v0 * Math.cos(elRad);
+        let vx = vh * Math.sin(azRad);
+        let vy = vh * Math.cos(azRad);
+        let vz = v0 * Math.sin(elRad);
+
+        let x = state.gunPos.x, y = state.gunPos.y, z = state.gunPos.z;
+        let t = 0, apex = z;
+        const dt = 0.05;
+        const path = [{ x, y, z, t }];
+        let burstPoint = null;
+
+        while (t < 90) {
+          t += dt;
+          vx += state.windVx * 0.12 * dt;
+          vy += state.windVy * 0.12 * dt;
+          vz -= GRAVITY * dt;
+          const px = x, py = y, pz = z;
+          x += vx * dt; y += vy * dt; z += vz * dt;
+          if (z > apex) apex = z;
+
+          const gz = getElevation(x, y);
+          if (ammoType === 'ILLUM' && vz < 0 && z <= gz + 300) {
+            burstPoint = { x, y, z, groundZ: gz, t };
+            path.push({ x, y, z, t });
+            return { path, totalTime: t, apex: apex - state.gunPos.z, impact: { x, y, z: gz }, burstPoint };
+          }
+          if (vz < 0 && z <= gz) {
+            const pgz = getElevation(px, py);
+            const f = (pz - pgz) / Math.max(0.001, (pz - pgz) - (z - gz));
+            const ix = px + (x - px) * f, iy = py + (y - py) * f, iz = getElevation(ix, iy);
+            const it = t - dt + dt * f;
+            path.push({ x: ix, y: iy, z: iz, t: it });
+            return { path, totalTime: it, apex: apex - state.gunPos.z, impact: { x: ix, y: iy, z: iz }, burstPoint: null };
+          }
+          path.push({ x, y, z, t });
+        }
+        return { path, totalTime: t, apex: apex - state.gunPos.z, impact: { x, y, z }, burstPoint };
+      }
+
+      // =========================================================================
+      // 11. FIRING & SHOT ARRIVAL
+      // =========================================================================
+      function launchShell(ammo, charge, azMils, elMils, isFFE) {
+        const sim = simulate81mm(charge, azMils, elMils, ammo, isFFE);
+        state.shotCounter++;
+        elShotCounter.textContent = `ยิงแล้ว: ${state.shotCounter} นัด`;
+
+        const visualDur = Math.min(3.0, Math.max(1.4, sim.totalTime * 0.1));
+        state.activeProjectiles.push({
+          id: state.shotCounter, ammo, charge, azMils, elMils, sim,
+          elapsed: 0, animSpeed: sim.totalTime / visualDur
+        });
+        elHudApex.textContent = `${Math.round(sim.apex)} ม.`;
+        elHudTof.textContent = `${sim.totalTime.toFixed(1)} วิ`;
+      }
+
+      function triggerFire() {
+        ensureAudio();
+        if (state.isFiringSalvo || (state.appMode === 'SOLO' && state.stageEnded)) return;
+
+        const avail = state.ammoRemaining[state.ammo] || 0;
+        if (avail <= 0) {
+          playRadioBeep();
+          elFoLatest.innerHTML = `<span style="color:#fca5a5;">กระสุน ${state.ammo} หมดแล้ว!</span>`;
+          return;
+        }
+
+        const rounds = Math.min(state.firingMode === 'FFE' ? 3 : 1, avail);
+        const azMils = getEffectiveAzMils();
+        const elMils = state.elMils;
+        const shotCode = encodeShotCode(state.ammo, state.charge, azMils, elMils);
+
+        if (state.appMode === 'DUAL' && state.dualRole === 'GUN') {
+          elGunShotCodeVal.textContent = shotCode;
+        }
+
+        state.isFiringSalvo = true;
+        elBtnFire.disabled = true;
+        let launched = 0;
+
+        function nextRound() {
+          state.crewAnim.active = true;
+          state.crewAnim.phase = 'loading';
+          state.crewAnim.t = 0;
+
+          setTimeout(() => {
+            launched++;
+            state.ammoRemaining[state.ammo] = Math.max(0, state.ammoRemaining[state.ammo] - 1);
+            if (state.ammo === 'HE') state.heShotsUsed++;
+            updateTopBadges();
+
+            state.crewAnim.phase = 'firing';
+            state.crewAnim.t = 0;
+            state.crewAnim.recoil = 1.0;
+            state.crewAnim.muzzleFlash = 1.0;
+            for (let i = 0; i < 14; i++) {
+              state.crewAnim.muzzleSmoke.push({
+                dx: (Math.random() - 0.2) * 20, dy: -Math.random() * 14,
+                vx: 16 + Math.random() * 38, vy: -26 - Math.random() * 36, r: 6 + Math.random() * 9, alpha: 0.8
+              });
+            }
+
+            play81mmThump();
+            launchShell(state.ammo, state.charge, azMils, elMils, rounds > 1);
+
+            if (launched < rounds) setTimeout(nextRound, 700);
+          }, 340);
+        }
+
+        if (state.appMode === 'DUAL' && state.dualRole === 'GUN') {
+          elFoLatest.innerHTML = `<span style="color:#fde047;">พลยิง ค.81: ยิงแล้ว! วอแจ้ง ผตน. รหัสกระสุน <strong>${shotCode}</strong> (ส่วนบรรจุ ${state.charge}, มุมทิศ ${azMils} มล., มุมสูง ${elMils} มล.)</span>`;
+        } else {
+          elFoLatest.innerHTML = `<span style="color:#fbbf24;">ผตน.: "ค.81 ยิงแล้ว! (${rounds} นัด | ส่วนบรรจุ ${state.charge} | มุมทิศ ${azMils} มล. | มุมสูง ${elMils} มล.)"</span>`;
+        }
+        nextRound();
+      }
+
+      function handleShellArrival(proj) {
+        const { sim, ammo, id } = proj;
+        const imp = sim.impact;
+
+        // Pick reference target
+        let refT = state.targets[0];
+        if (state.foTargetLock !== 'AUTO') {
+          refT = state.targets.find((t) => t.code === state.foTargetLock) || refT;
+        } else {
+          const alive = state.targets.filter((t) => !t.destroyed);
+          const list = alive.length ? alive : state.targets;
+          let bestD = Infinity;
+          list.forEach((t) => { const d = Math.hypot(imp.x - t.x, imp.y - t.y); if (d < bestD) { bestD = d; refT = t; } });
+        }
+
+        const dx = imp.x - refT.x, dy = imp.y - refT.y;
+        const dist = Math.hypot(dx, dy);
+        const tgtDist = Math.hypot(refT.x - state.gunPos.x, refT.y - state.gunPos.y);
+        const bracketStep = tgtDist < 1000 ? 100 : (tgtDist < 2000 ? 200 : 400);
+
+        const latText = Math.abs(dx) < 10 ? 'ตรงแนว' : (dx < 0 ? `ตกซ้าย ${Math.round(Math.abs(dx))} ม. (แก้ขวา)` : `ตกขวา ${Math.round(Math.abs(dx))} ม. (แก้ซ้าย)`);
+        const rngText = Math.abs(dy) < 10 ? 'ตรงระยะ' : (dy < 0 ? `สั้น ${Math.round(Math.abs(dy))} ม. (เพิ่ม)` : `เลย ${Math.round(Math.abs(dy))} ม. (ลด)`);
+
+        let anyHit = false;
+        let report = '';
+
+        if (ammo === 'HE') {
+          const hits = [];
+          state.targets.forEach((t) => {
+            if (t.destroyed) return;
+            const d = Math.hypot(imp.x - t.x, imp.y - t.y);
+            if (d <= HE_KILL_R) {
+              t.hp = 0; t.destroyed = true; anyHit = true;
+              hits.push(`ทำลายเป้า ${t.code} ตรงจุด! (${Math.round(d)} ม.)`);
+            } else if (d <= HE_CAS_R) {
+              t.hp = Math.max(0, t.hp - 1); anyHit = true;
+              if (t.hp === 0) { t.destroyed = true; hits.push(`ทำลายเป้า ${t.code} สำเร็จ! (${Math.round(d)} ม.)`); }
+              else hits.push(`เป้า ${t.code} เสียหายหนัก เหลือเกราะ ${t.hp}/${t.maxHp}`);
+            }
+          });
+          playExplosion(anyHit);
+          state.explosions.push({ x: imp.x, y: imp.y, z: imp.z, age: 0, maxAge: 1.6, isHit: anyHit });
+          state.craters.push({ x: imp.x, y: imp.y });
+          report = hits.length ? hits.join(' | ') : `[เป้า ${refT.code}] ${latText} / ${rngText} (ห้วงควบ ±${bracketStep} ม.) • ตกพิกัด ${worldToGrid6(imp.x, imp.y)}`;
+        } else if (ammo === 'SMOKE') {
+          state.smokeClouds.push({ x: imp.x, y: imp.y, age: 0, maxAge: 30 });
+          report = `ควัน M375A2 ตกพิกัด ${worldToGrid6(imp.x, imp.y)} (ห่างเป้า ${refT.code} ${Math.round(dist)} ม.)`;
+        } else if (ammo === 'ILLUM') {
+          const bp = sim.burstPoint || { x: imp.x, y: imp.y, z: imp.z + 300, groundZ: imp.z };
+          state.illumFlares.push({ x: bp.x, y: bp.y, z: bp.z, groundZ: bp.groundZ, age: 0, maxAge: 40, radius: 950 });
+          report = `พลุส่องแสง M301A3 แตกเหนือพิกัด ${worldToGrid6(bp.x, bp.y)} เปิดพื้นที่สว่างแล้ว!`;
+        }
+
+        state.shells.push({ id, ammo, path: sim.path, impact: imp });
+        updateTopBadges();
+
+        // Do not spoil impact location to Gun Line in Dual mode
+        if (!(state.appMode === 'DUAL' && state.dualRole === 'GUN')) {
+          playRadioBeep();
+          elFoLatest.innerHTML = `<span style="color:${anyHit ? '#4ade80' : '#ecfccb'}; font-weight:${anyHit ? '700' : '400'};">ผตน. นัดที่ #${id}: ${report}</span>`;
+          const div = document.createElement('div');
+          div.className = 'fo-log-entry';
+          div.textContent = `#${id} [${ammo}] ${report}`;
+          elFoLog.prepend(div);
+        }
+
+        if (state.activeProjectiles.length === 0) {
+          state.isFiringSalvo = false;
+          elBtnFire.disabled = false;
+        }
+
+        // Check Solo Campaign Victory
+        if (state.appMode === 'SOLO' && !state.stageEnded) {
+          const allDead = state.targets.every((t) => t.destroyed);
+          if (allDead) {
+            state.stageEnded = true;
+            const par3 = state.targets.length * 2 + 2;
+            const par2 = state.targets.length * 4 + 2;
+            const stars = state.heShotsUsed <= par3 ? 3 : state.heShotsUsed <= par2 ? 2 : 1;
+            if (stars > (state.progress.stars[state.currentStage] || 0)) state.progress.stars[state.currentStage] = stars;
+            if (state.currentStage >= state.progress.unlockedStage && state.currentStage < 50) state.progress.unlockedStage = state.currentStage + 1;
+            saveProgress();
+            updateTopBadges();
+
+            elBannerIcon.textContent = state.currentStage === 50 ? '🏆' : '🎯';
+            elBannerTitle.textContent = `ผ่านด่าน ${state.currentStage}/50 สำเร็จ!`;
+            elBannerTitle.style.color = '#4ade80';
+            elBannerStars.textContent = '⭐'.repeat(stars) + '☆'.repeat(3 - stars);
+            elBannerDetail.textContent = `ทำลายข้าศึกครบ ${state.targets.length} จุด ด้วยกระสุน HE ${state.heShotsUsed} นัด`;
+            elBtnNextStageOverlay.style.display = state.currentStage < 50 ? 'block' : 'none';
+            setTimeout(() => { elResultBanner.style.display = 'flex'; elResultBanner.classList.add('visible'); }, 500);
+          }
+        }
+      }
+
+      // =========================================================================
+      // 12. FDC (สอย.) CALCULATOR BOARD RENDERER
+      // =========================================================================
+      function renderFdcBoard(containerId) {
+        const el = document.getElementById(containerId);
+        if (!el) return;
+        const gunG6 = worldToGrid6(state.gunPos.x, state.gunPos.y);
+        const defaultTgt = state.targets[0] ? worldToGrid6(state.targets[0].x, state.targets[0].y) : '445 825';
+
+        el.innerHTML = `
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px;">
+            <div class="slider-box">
+              <div class="ctrl-label"><span>พิกัดที่ตั้งยิง ค.81 (6 ตัว)</span></div>
+              <input id="${containerId}_gun" type="text" value="${gunG6}" class="hud-input mono" style="width:100%; font-size:16px; font-weight:700; color:#93c5fd;" />
+            </div>
+            <div class="slider-box">
+              <div class="ctrl-label"><span>พิกัดเป้าหมายจาก ผตน. (6 ตัว)</span></div>
+              <input id="${containerId}_tgt" type="text" value="${defaultTgt}" placeholder="เช่น 445 825" class="hud-input mono" style="width:100%; font-size:16px; font-weight:700; color:#fca5a5;" />
+            </div>
+            <div class="slider-box">
+              <div class="ctrl-label"><span>ชนิดกระสุน</span></div>
+              <select id="${containerId}_ammo" class="hud-select" style="width:100%;">
+                <option value="HE">HE M374A2 (สังหาร)</option>
+                <option value="SMOKE">SMOKE M375A2 (ควัน)</option>
+                <option value="ILLUM">ILLUM M301A3 (ส่องแสง)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:4px;">
+            <button id="${containerId}_calc" class="hud-btn active-mode" style="flex:1; min-height:42px; font-size:13px;">📐 คำนวณข้อมูลยิง (สอย.)</button>
+            <button id="${containerId}_apply" class="hud-btn amber-btn" style="flex:1; min-height:42px; font-size:13px;">⚡ ส่งค่าเข้าแผงยิง ค.81</button>
+          </div>
+
+          <div id="${containerId}_out" class="fdc-result-grid">
+            <div class="fdc-stat"><div style="font-size:10px; color:#8ea692;">มุมภาค (AZIMUTH)</div><div class="mono" style="font-size:18px; font-weight:700; color:#4ade80;" id="${containerId}_az">-- มล.</div></div>
+            <div class="fdc-stat"><div style="font-size:10px; color:#8ea692;">ระยะยิง (RANGE)</div><div class="mono" style="font-size:18px; font-weight:700; color:#38bdf8;" id="${containerId}_rng">-- ม.</div></div>
+            <div class="fdc-stat"><div style="font-size:10px; color:#8ea692;">ส่วนบรรจุแนะนำ</div><div class="mono" style="font-size:18px; font-weight:700; color:#fbbf24;" id="${containerId}_ch">--</div></div>
+            <div class="fdc-stat"><div style="font-size:10px; color:#8ea692;">มุมสูง (ELEVATION)</div><div class="mono" style="font-size:18px; font-weight:700; color:#ecfccb;" id="${containerId}_el">-- มล.</div></div>
+          </div>
+          <div id="${containerId}_msg" style="font-size:12px; color:#9cb39e; margin-top:4px;"></div>
+        `;
+
+        let lastSol = null;
+        const doCalc = () => {
+          const gp = grid6ToWorld(document.getElementById(`${containerId}_gun`).value);
+          const tp = grid6ToWorld(document.getElementById(`${containerId}_tgt`).value);
+          const am = document.getElementById(`${containerId}_ammo`).value;
+          const msgEl = document.getElementById(`${containerId}_msg`);
+          if (!gp || !tp) {
+            msgEl.innerHTML = '<span style="color:#fca5a5;">กรุณากรอกพิกัด 6 ตัวให้ถูกต้อง (แกนตั้ง 420–469, แกนนอน 800–849)</span>';
+            return;
+          }
+          lastSol = recommendFdcSolution(gp, tp, am);
+          document.getElementById(`${containerId}_az`).textContent = `${lastSol.azMils} มล.`;
+          document.getElementById(`${containerId}_rng`).textContent = `${lastSol.dist.toLocaleString()} ม.`;
+          document.getElementById(`${containerId}_ch`).textContent = `ส่วนบรรจุ ${lastSol.charge}`;
+          document.getElementById(`${containerId}_el`).textContent = `${lastSol.elMils} มล. (${lastSol.elDeg}°)`;
+          msgEl.innerHTML = `<span style="color:#bbf7d0;">คำสั่ง สอย. ถึงพลยิง: "กระสุน ${am}, ส่วนบรรจุ ${lastSol.charge}, มุมทิศ ${lastSol.azMils} มล., มุมสูง ${lastSol.elMils} มล. — ยิงปรับ 1 นัด!"</span>`;
+        };
+
+        document.getElementById(`${containerId}_calc`).addEventListener('click', () => { playClick(); doCalc(); });
+        document.getElementById(`${containerId}_apply`).addEventListener('click', () => {
+          playClick();
+          if (!lastSol) doCalc();
+          if (!lastSol) return;
+          state.azUnit = 'MILS';
+          state.azMils = lastSol.azMils;
+          state.charge = lastSol.charge;
+          state.elMils = lastSol.elMils;
+          syncControlsUI();
+          document.getElementById('fdcModal').classList.remove('visible');
+          document.getElementById('fdcModal').style.display = 'none';
+        });
+        doCalc();
+      }
+
+      // =========================================================================
+      // 13. MAP & 2D CREW RENDERING
+      // =========================================================================
+      function worldToMap(wx, wy, w, h) {
+        const padL = 36, padR = 14, padT = 16, padB = 26;
+        const scale = Math.min((w - padL - padR) / MAP_SIZE, (h - padT - padB) / MAP_SIZE);
+        const ox = padL + ((w - padL - padR) - MAP_SIZE * scale) / 2;
+        const oy = h - padB - ((h - padT - padB) - MAP_SIZE * scale) / 2;
+        return { px: ox + wx * scale, py: oy - wy * scale, scale, ox, oy };
+      }
+
+      function mapToWorld(px, py, w, h) {
+        const m = worldToMap(0, 0, w, h);
+        return { x: (px - m.ox) / m.scale, y: (m.oy - py) / m.scale };
+      }
+
+      function rebuildTerrainCache(w, h) {
+        if (w <= 0 || h <= 0) return;
+        terrainCache.width = w; terrainCache.height = h;
+        const ctx = terrainCacheCtx;
+        const m = worldToMap(0, 0, w, h);
+
+        if (state.customMapImg) {
+          ctx.fillStyle = '#0b110c';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(state.customMapImg, m.ox, m.oy - MAP_SIZE * m.scale, MAP_SIZE * m.scale, MAP_SIZE * m.scale);
+          terrainCacheDirty = false;
+          return;
+        }
+
+        const step = 4;
+        for (let py = 0; py < h; py += step) {
+          for (let px = 0; px < w; px += step) {
+            const wx = (px - m.ox) / m.scale;
+            const wy = (m.oy - py) / m.scale;
+            const elev = getElevation(wx, wy);
+            const idxC = (elev % 50) < 2.2;
+            const minC = (elev % 25) < 1.3;
+
+            if (state.mapTheme === 'l7018') {
+              if (idxC) ctx.fillStyle = '#7c4a21';
+              else if (minC) ctx.fillStyle = '#a87642';
+              else {
+                const b = Math.max(0, Math.min(8, Math.floor((elev - 160) / 35)));
+                ctx.fillStyle = `rgb(${232 - b * 5},${224 - b * 7},${192 - b * 9})`;
+              }
+            } else if (state.mapTheme === 'tactical') {
+              if (idxC) ctx.fillStyle = 'rgba(245,158,11,0.34)';
+              else if (minC) ctx.fillStyle = 'rgba(132,204,22,0.2)';
+              else { const v = Math.min(40, 12 + Math.floor(elev / 25) * 2); ctx.fillStyle = `rgb(${v},${v + 7},${v + 3})`; }
+            } else {
+              if (idxC) ctx.fillStyle = 'rgba(74,222,128,0.25)';
+              else if (minC) ctx.fillStyle = 'rgba(34,197,94,0.14)';
+              else { const g = Math.min(24, 5 + Math.floor(elev / 35) * 2); ctx.fillStyle = `rgb(2,${g},4)`; }
+            }
+            ctx.fillRect(px, py, step, step);
+          }
+        }
+
+        // Forests
+        state.forestPatches.forEach((fp) => {
+          const p = worldToMap(fp.x, fp.y, w, h);
+          ctx.save(); ctx.translate(p.px, p.py); ctx.rotate(fp.rot);
+          ctx.fillStyle = state.mapTheme === 'l7018' ? 'rgba(126,178,108,0.34)' : 'rgba(22,101,52,0.28)';
+          ctx.beginPath(); ctx.ellipse(0, 0, fp.rx * m.scale, fp.ry * m.scale, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        });
+
+        // Creek / Stream
+        ctx.save();
+        ctx.strokeStyle = state.mapTheme === 'l7018' ? '#3b82c4' : 'rgba(56,189,248,0.45)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        state.riverPoints.forEach((pt, i) => { const p = worldToMap(pt.x, pt.y, w, h); i ? ctx.lineTo(p.px, p.py) : ctx.moveTo(p.px, p.py); });
+        ctx.stroke(); ctx.restore();
+
+        // Dirt Track
+        ctx.save();
+        ctx.strokeStyle = state.mapTheme === 'l7018' ? '#92400e' : 'rgba(217,119,6,0.45)';
+        ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        state.roadPoints.forEach((pt, i) => { const p = worldToMap(pt.x, pt.y, w, h); i ? ctx.lineTo(p.px, p.py) : ctx.moveTo(p.px, p.py); });
+        ctx.stroke(); ctx.restore();
+
+        // Thai-Cambodian Border / Watershed Line
+        ctx.save();
+        ctx.strokeStyle = '#dc2626';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([12, 5, 3, 5]);
+        ctx.beginPath();
+        state.borderPoints.forEach((pt, i) => { const p = worldToMap(pt.x, pt.y, w, h); i ? ctx.lineTo(p.px, p.py) : ctx.moveTo(p.px, p.py); });
+        ctx.stroke(); ctx.restore();
+
+        // Named Hills
+        ctx.font = 'bold 9.5px sans-serif';
+        ctx.fillStyle = state.mapTheme === 'l7018' ? '#78350f' : '#d6d3d1';
+        state.namedHills.forEach((nh) => {
+          const p = worldToMap(nh.x, nh.y, w, h);
+          ctx.fillText(`▲ ${nh.name}`, p.px - 16, p.py);
+        });
+
+        terrainCacheDirty = false;
+      }
+
+      function drawMap() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = mapCanvas.width / dpr, h = mapCanvas.height / dpr;
+        if (w <= 0 || h <= 0) return;
+        if (terrainCacheDirty || terrainCache.width !== Math.floor(w) || terrainCache.height !== Math.floor(h)) {
+          rebuildTerrainCache(Math.floor(w), Math.floor(h));
+        }
+
+        const ctx = mapCtx;
+        ctx.save(); ctx.scale(dpr, dpr);
+        ctx.drawImage(terrainCache, 0, 0, w, h);
+
+        const isL7018 = state.mapTheme === 'l7018';
+        const isNight = state.mapTheme === 'night';
+        const m0 = worldToMap(0, 0, w, h);
+        const scale = m0.scale;
+
+        // UTM 1:50,000 Grid (Major 1,000m + Minor 100m)
+        for (let g = 0; g <= MAP_SIZE; g += 100) {
+          const isMajor = g % 1000 === 0;
+          const pV1 = worldToMap(g, 0, w, h), pV2 = worldToMap(g, MAP_SIZE, w, h);
+          const pH1 = worldToMap(0, g, w, h), pH2 = worldToMap(MAP_SIZE, g, w, h);
+
+          ctx.strokeStyle = isL7018
+            ? (isMajor ? 'rgba(30,58,138,0.65)' : 'rgba(30,58,138,0.14)')
+            : (isMajor ? 'rgba(74,222,128,0.45)' : 'rgba(74,222,128,0.09)');
+          ctx.lineWidth = isMajor ? 1.4 : 0.6;
+          ctx.beginPath();
+          ctx.moveTo(pV1.px, pV1.py); ctx.lineTo(pV2.px, pV2.py);
+          ctx.moveTo(pH1.px, pH1.py); ctx.lineTo(pH2.px, pH2.py);
+          ctx.stroke();
+
+          if (isMajor && g < MAP_SIZE) {
+            ctx.font = 'bold 10.5px monospace';
+            ctx.fillStyle = isL7018 ? '#1e3a8a' : '#86efac';
+            ctx.fillText(String(BASE_EAST + g / 1000), pV1.px + 3, pV1.py + 14);
+            ctx.fillText(String(BASE_NORTH + g / 1000), pH1.px - 22, pH1.py - 3);
+          }
+        }
+
+        // Craters & Past Shells
+        state.craters.forEach((c) => {
+          const p = worldToMap(c.x, c.y, w, h);
+          ctx.fillStyle = 'rgba(28,25,23,0.8)';
+          ctx.beginPath(); ctx.arc(p.px, p.py, 3.5, 0, Math.PI * 2); ctx.fill();
+        });
+
+        state.shells.forEach((s) => {
+          const ip = worldToMap(s.impact.x, s.impact.y, w, h);
+          const meta = AMMO_META[s.ammo];
+          ctx.strokeStyle = meta.trail; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.6;
+          ctx.beginPath();
+          s.path.forEach((pt, i) => { const p = worldToMap(pt.x, pt.y, w, h); i ? ctx.lineTo(p.px, p.py) : ctx.moveTo(p.px, p.py); });
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = meta.color;
+          ctx.beginPath(); ctx.arc(ip.px, ip.py, 4, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Active Projectiles
+        state.activeProjectiles.forEach((proj) => {
+          const pos = getPosAtTime(proj.sim.path, proj.elapsed);
+          const p = worldToMap(pos.x, pos.y, w, h);
+          ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(p.px, p.py, 4.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        });
+
+        // Smoke & Explosions
+        state.smokeClouds.forEach((sc) => {
+          const p = worldToMap(sc.x, sc.y, w, h);
+          const a = Math.max(0, 1 - sc.age / sc.maxAge);
+          ctx.fillStyle = `rgba(241,245,249,${0.65 * a})`;
+          ctx.beginPath(); ctx.arc(p.px, p.py, 24 + sc.age * 0.8, 0, Math.PI * 2); ctx.fill();
+        });
+
+        state.explosions.forEach((ex) => {
+          const p = worldToMap(ex.x, ex.y, w, h);
+          const prog = ex.age / ex.maxAge;
+          const r = 24 * Math.sin(prog * Math.PI * 0.8);
+          ctx.fillStyle = prog < 0.35 ? `rgba(254,215,170,${1 - prog})` : `rgba(120,113,108,${(1 - prog) * 0.7})`;
+          ctx.beginPath(); ctx.arc(p.px, p.py, Math.max(2, r), 0, Math.PI * 2); ctx.fill();
+        });
+
+        if (isNight) { ctx.fillStyle = 'rgba(2,10,4,0.62)'; ctx.fillRect(0, 0, w, h); }
+
+        state.illumFlares.forEach((fl) => {
+          const p = worldToMap(fl.x, fl.y, w, h);
+          const fade = Math.max(0, 1 - fl.age / fl.maxAge);
+          const rPx = fl.radius * scale;
+          const grad = ctx.createRadialGradient(p.px, p.py, 2, p.px, p.py, rPx);
+          grad.addColorStop(0, `rgba(254,240,138,${0.8 * fade})`);
+          grad.addColorStop(1, 'rgba(251,191,36,0)');
+          ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(p.px, p.py, rPx, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Gun Pos (Blue NATO) — NO yellow aiming line!
+        const gp = worldToMap(state.gunPos.x, state.gunPos.y, w, h);
+        ctx.fillStyle = '#2563eb'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(gp.px, gp.py, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawMapLabel(ctx, gp.px + 10, gp.py, `ค.81 (${worldToGrid6(state.gunPos.x, state.gunPos.y)})`, '#1e3a8a', '#93c5fd', isL7018);
+
+        // OP Pos (Light Blue NATO Triangle)
+        const op = worldToMap(state.opPos.x, state.opPos.y, w, h);
+        ctx.fillStyle = '#0284c7'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(op.px, op.py - 7); ctx.lineTo(op.px - 7, op.py + 5); ctx.lineTo(op.px + 7, op.py + 5); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        drawMapLabel(ctx, op.px + 10, op.py, `ผตน. (${worldToGrid6(state.opPos.x, state.opPos.y)})`, '#0369a1', '#bae6fd', isL7018);
+
+        // Enemy Targets A, B, C
+        state.targets.forEach((t) => {
+          const tp = worldToMap(t.x, t.y, w, h);
+          let illum = 0;
+          state.illumFlares.forEach((fl) => { const d = Math.hypot(fl.x - t.x, fl.y - t.y); if (d < fl.radius) illum = Math.max(illum, 1 - d / fl.radius); });
+          ctx.save();
+          ctx.globalAlpha = isNight ? (t.destroyed ? 0.9 : Math.min(1, 0.22 + illum * 0.95)) : 1;
+
+          ctx.strokeStyle = t.destroyed ? '#16a34a' : '#dc2626';
+          ctx.fillStyle = t.destroyed ? 'rgba(22,163,74,0.28)' : 'rgba(220,38,38,0.28)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(tp.px, tp.py - 10); ctx.lineTo(tp.px + 10, tp.py); ctx.lineTo(tp.px, tp.py + 10); ctx.lineTo(tp.px - 10, tp.py);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+          ctx.fillText(t.code, tp.px, tp.py + 3.5); ctx.textAlign = 'left';
+
+          const lbl = t.destroyed ? `${t.code}: ทำลายแล้ว` : `${t.code} (${worldToGrid6(t.x, t.y)}) ${t.type.label}`;
+          drawMapLabel(ctx, tp.px + 12, tp.py, lbl, t.destroyed ? '#15803d' : '#991b1b', t.destroyed ? '#86efac' : '#fca5a5', isL7018);
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      function drawMapLabel(ctx, x, y, text, lightColor, darkColor, isL7018) {
+        ctx.font = 'bold 10px sans-serif';
+        const tw = ctx.measureText(text).width;
+        ctx.fillStyle = isL7018 ? 'rgba(255,251,235,0.88)' : 'rgba(10,15,11,0.85)';
+        ctx.fillRect(x, y - 10, tw + 8, 14);
+        ctx.fillStyle = isL7018 ? lightColor : darkColor;
+        ctx.fillText(text, x + 4, y + 1);
+      }
+
+      function drawProfile() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = profileCanvas.width / dpr, h = profileCanvas.height / dpr;
+        if (w <= 0 || h <= 0) return;
+
+        const ctx = profileCtx;
+        ctx.save(); ctx.scale(dpr, dpr);
+
+        const isL7018 = state.mapTheme === 'l7018';
+        const sky = ctx.createLinearGradient(0, 0, 0, h);
+        if (isL7018) { sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#fef3c7'); }
+        else { sky.addColorStop(0, '#07100a'); sky.addColorStop(1, '#122217'); }
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
+
+        const baseY = h - 22;
+        ctx.fillStyle = isL7018 ? '#4d7c0f' : '#18301e';
+        ctx.fillRect(0, baseY, w, 22);
+
+        // 2D 81mm Mortar Pit & 3-Man Crew
+        const mx0 = 96;
+        const elRad = ((state.elMils / MILS_PER_DEG) * Math.PI) / 180;
+        const rec = state.crewAnim.recoil * 6;
+        const crouch = state.crewAnim.phase === 'firing' && state.crewAnim.t < 0.45;
+        const loading = state.crewAnim.phase === 'loading';
+
+        // Large 81mm Circular Baseplate
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(mx0 - 14, baseY - 5, 28, 6);
+
+        // 81mm Heavy Tube
+        const tubeLen = 46;
+        const bx = mx0 - Math.cos(elRad) * rec, by = baseY - 3 + Math.sin(elRad) * rec;
+        const tx = bx + Math.cos(elRad) * tubeLen, ty = by - Math.sin(elRad) * tubeLen;
+
+        // Bipod
+        const midX = bx + Math.cos(elRad) * 26, midY = by - Math.sin(elRad) * 26;
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(midX, midY); ctx.lineTo(mx0 + 14, baseY); ctx.moveTo(midX, midY); ctx.lineTo(mx0 + 22, baseY); ctx.stroke();
+
+        ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 7.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(tx, ty); ctx.stroke();
+
+        // 3 Soldiers (Leader, Gunner, Loader)
+        drawSoldier(ctx, 36, baseY, false);
+        drawSoldier(ctx, mx0 - 28, baseY, crouch);
+        drawSoldier(ctx, mx0 + 26, baseY, crouch);
+
+        // Muzzle Flash & Smoke
+        if (state.crewAnim.muzzleFlash > 0.02) {
+          const f = state.crewAnim.muzzleFlash;
+          ctx.fillStyle = `rgba(251,146,60,${f})`;
+          ctx.beginPath(); ctx.arc(tx, ty, 18 * f, 0, Math.PI * 2); ctx.fill();
+        }
+        state.crewAnim.muzzleSmoke.forEach((p) => {
+          ctx.fillStyle = `rgba(226,232,240,${p.alpha})`;
+          ctx.beginPath(); ctx.arc(tx + p.dx, ty + p.dy, p.r, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // Sandbags
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = i % 2 ? '#b5a37c' : '#a3916b';
+          ctx.strokeStyle = '#5c4d32'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.roundRect(10 + i * 24, baseY - 4, 22, 8, 4); ctx.fill(); ctx.stroke();
+        }
+
+        // Side-view Trajectory Arcs
+        const plotL = 155, plotW = Math.max(40, w - plotL - 18), maxD = 4800, maxA = 2200;
+        const toX = (d) => plotL + (d / maxD) * plotW;
+        const toY = (a) => baseY - (a / maxA) * (baseY - 16);
+
+        state.shells.forEach((s) => {
+          ctx.strokeStyle = AMMO_META[s.ammo].trail; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.65;
+          ctx.beginPath();
+          s.path.forEach((pt, i) => {
+            const d = Math.hypot(pt.x - state.gunPos.x, pt.y - state.gunPos.y);
+            const px = toX(d), py = toY(Math.max(0, pt.z - state.gunPos.z));
+            i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+          });
+          ctx.stroke(); ctx.globalAlpha = 1;
+        });
+
+        state.activeProjectiles.forEach((proj) => {
+          const pos = getPosAtTime(proj.sim.path, proj.elapsed);
+          const d = Math.hypot(pos.x - state.gunPos.x, pos.y - state.gunPos.y);
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(toX(d), toY(Math.max(0, pos.z - state.gunPos.z)), 4, 0, Math.PI * 2); ctx.fill();
+        });
+
+        ctx.restore();
+      }
+
+      function drawSoldier(ctx, x, y, crouch) {
+        const cy = crouch ? 7 : 0;
+        ctx.fillStyle = '#364928'; ctx.fillRect(x - 5, y - 12, 4, 12); ctx.fillRect(x + 1, y - 12, 4, 12);
+        ctx.fillStyle = '#425930'; ctx.fillRect(x - 6, y - 24 + cy, 12, 14);
+        ctx.fillStyle = '#d9a982'; ctx.beginPath(); ctx.arc(x, y - 30 + cy, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2f4222'; ctx.beginPath(); ctx.arc(x, y - 32 + cy, 5.5, Math.PI, 0); ctx.fill();
+      }
+
+      function getPosAtTime(path, t) {
+        if (t <= 0) return path[0];
+        const last = path[path.length - 1];
+        if (t >= last.t) return last;
+        for (let i = 1; i < path.length; i++) {
+          if (path[i].t >= t) {
+            const p0 = path[i - 1], p1 = path[i];
+            const f = (t - p0.t) / Math.max(0.0001, p1.t - p0.t);
+            return { x: p0.x + (p1.x - p0.x) * f, y: p0.y + (p1.y - p0.y) * f, z: p0.z + (p1.z - p0.z) * f };
+          }
+        }
+        return last;
+      }
+
+      function drawAll() { drawMap(); drawProfile(); }
+
+      // =========================================================================
+      // 14. ANIMATION LOOP
+      // =========================================================================
+      let lastT = performance.now();
+      function animate(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+        lastT = now;
+
+        if (state.crewAnim.active) {
+          state.crewAnim.t += dt;
+          if (state.crewAnim.phase === 'firing' && state.crewAnim.t > 0.85) { state.crewAnim.phase = 'idle'; state.crewAnim.active = false; }
+        }
+        if (state.crewAnim.recoil > 0) state.crewAnim.recoil = Math.max(0, state.crewAnim.recoil - dt * 4.5);
+        if (state.crewAnim.muzzleFlash > 0) state.crewAnim.muzzleFlash = Math.max(0, state.crewAnim.muzzleFlash - dt * 6);
+        for (let i = state.crewAnim.muzzleSmoke.length - 1; i >= 0; i--) {
+          const p = state.crewAnim.muzzleSmoke[i];
+          p.dx += p.vx * dt; p.dy += p.vy * dt; p.r += 9 * dt; p.alpha -= 0.75 * dt;
+          if (p.alpha <= 0) state.crewAnim.muzzleSmoke.splice(i, 1);
+        }
+
+        for (let i = state.activeProjectiles.length - 1; i >= 0; i--) {
+          const p = state.activeProjectiles[i];
+          p.elapsed += dt * p.animSpeed;
+          if (p.elapsed >= p.sim.totalTime) { state.activeProjectiles.splice(i, 1); handleShellArrival(p); }
+        }
+
+        for (let i = state.explosions.length - 1; i >= 0; i--) {
+          state.explosions[i].age += dt;
+          if (state.explosions[i].age >= state.explosions[i].maxAge) state.explosions.splice(i, 1);
+        }
+        for (let i = state.smokeClouds.length - 1; i >= 0; i--) {
+          state.smokeClouds[i].age += dt;
+          if (state.smokeClouds[i].age >= state.smokeClouds[i].maxAge) state.smokeClouds.splice(i, 1);
+        }
+        for (let i = state.illumFlares.length - 1; i >= 0; i--) {
+          state.illumFlares[i].age += dt;
+          if (state.illumFlares[i].age >= state.illumFlares[i].maxAge) state.illumFlares.splice(i, 1);
+        }
+
+        drawAll();
+        requestAnimationFrame(animate);
+      }
+
+      // =========================================================================
+      // 15. UI SYNC, MODE SWITCHING & MODALS
+      // =========================================================================
+      function updateLayoutVisibility() {
+        const isDual = state.appMode === 'DUAL';
+        elDualBar.classList.toggle('visible', isDual);
+
+        if (!isDual) {
+          elWorkspace.classList.remove('single-col');
+          elMapCard.classList.remove('hidden');
+          elFdcMainCard.classList.add('hidden');
+          elProfileCard.classList.remove('hidden');
+          elFoCodeInputCard.classList.add('hidden');
+          elFoRadioCard.classList.remove('hidden');
+          elFireControlCard.classList.remove('hidden');
+          elGunShotCodeBox.classList.add('hidden');
+        } else if (state.dualRole === 'FO') {
+          elWorkspace.classList.remove('single-col');
+          elMapCard.classList.remove('hidden');
+          elFdcMainCard.classList.add('hidden');
+          elProfileCard.classList.add('hidden');
+          elFoCodeInputCard.classList.remove('hidden');
+          elFoRadioCard.classList.remove('hidden');
+          elFireControlCard.classList.add('hidden');
+          elGunShotCodeBox.classList.add('hidden');
+        } else if (state.dualRole === 'FDC') {
+          elWorkspace.classList.add('single-col');
+          elMapCard.classList.add('hidden');
+          elFdcMainCard.classList.remove('hidden');
+          elProfileCard.classList.add('hidden');
+          elFoCodeInputCard.classList.add('hidden');
+          elFoRadioCard.classList.add('hidden');
+          elFireControlCard.classList.add('hidden');
+          renderFdcBoard('fdcInlineContainer');
+        } else {
+          // GUN LINE
+          elWorkspace.classList.remove('single-col');
+          elMapCard.classList.add('hidden');
+          elFdcMainCard.classList.add('hidden');
+          elProfileCard.classList.remove('hidden');
+          elFoCodeInputCard.classList.add('hidden');
+          elFoRadioCard.classList.remove('hidden');
+          elFireControlCard.classList.remove('hidden');
+          elGunShotCodeBox.classList.remove('hidden');
+        }
+        updateTopBadges();
+        setTimeout(resizeCanvases, 50);
+      }
+
+      function syncControlsUI() {
+        const spec = M81_CHARGES[state.charge];
+        elChargeRangeInfo.textContent = `${spec.minR.toLocaleString()} – ${spec.maxR.toLocaleString()} ม.`;
+
+        document.querySelectorAll('#chargeButtons button').forEach((b) => {
+          const ch = Number(b.dataset.charge);
+          const disabled = state.ammo === 'ILLUM' && (ch < 2 || ch > 8);
+          b.disabled = disabled;
+          b.classList.toggle('active-green', !disabled && ch === state.charge);
+        });
+
+        if (state.azUnit === 'MILS') {
+          elAzSlider.min = 0; elAzSlider.max = 6399; elAzSlider.value = state.azMils;
+          elAzHint.textContent = '0 – 6,399 มล. (ทิศเหนือ = 0)';
+          elAzReadout.textContent = `${state.azMils} มล. (${((state.azMils / 6400) * 360).toFixed(1)}°)`;
+        } else {
+          elAzSlider.min = -2000; elAzSlider.max = 2000; elAzSlider.value = state.azMeters;
+          elAzHint.textContent = 'ซ้าย 2,000 ม. – ขวา 2,000 ม.';
+          elAzReadout.textContent = state.azMeters === 0 ? 'แนวหลัก 0 ม.' : (state.azMeters < 0 ? `ซ้าย ${Math.abs(state.azMeters)} ม.` : `ขวา ${state.azMeters} ม.`);
+        }
+
+        const estR = rangeFromChargeElev(state.charge, state.elMils);
+        const deg = (state.elMils / MILS_PER_DEG).toFixed(1);
+        elElRangeEst.textContent = `ระยะตาราง: ${estR.toLocaleString()} ม.`;
+
+        if (state.elUnit === 'MILS') {
+          elElSlider.min = 800; elElSlider.max = 1511; elElSlider.value = state.elMils;
+          elElReadout.textContent = `${state.elMils} มล. (${deg}°)`;
+        } else if (state.elUnit === 'DEG') {
+          elElSlider.min = 45; elElSlider.max = 85; elElSlider.value = Math.round(Number(deg));
+          elElReadout.textContent = `${deg}° (${state.elMils} มล.)`;
+        } else {
+          elElSlider.min = spec.minR; elElSlider.max = spec.maxR; elElSlider.value = Math.max(spec.minR, Math.min(spec.maxR, estR));
+          elElReadout.textContent = `${estR.toLocaleString()} ม. (${state.elMils} มล.)`;
+        }
+
+        elBtnFireLabel.textContent = state.firingMode === 'FFE' ? 'ยิงหาผล ค.81! (FFE 3 นัด)' : 'ยิง ค.81! (FIRE 1 นัด)';
+        drawAll();
+      }
+
+      function renderFiringTableModal(ch) {
+        const tabs = document.getElementById('tableChargeTabs');
+        tabs.innerHTML = '';
+        M81_CHARGES.forEach((c) => {
+          const b = document.createElement('button');
+          b.className = `btn-toggle ${c.ch === ch ? 'active-green' : ''}`;
+          b.style.cssText = 'min-height:32px; padding:3px 9px; font-size:11px;';
+          b.textContent = `ส่วนบรรจุ ${c.ch}`;
+          b.addEventListener('click', () => renderFiringTableModal(c.ch));
+          tabs.appendChild(b);
+        });
+
+        const spec = M81_CHARGES[ch];
+        let html = `<div style="margin-bottom:8px; font-size:12px; color:#fbbf24; font-weight:700;">ตารางยิง ค.81 มม. M29A1 — ส่วนบรรจุ ${ch} (ระยะ ${spec.minR} – ${spec.maxR} ม.)</div>`;
+        html += `<table class="firing-table"><thead><tr><th>ระยะ (ม.)</th><th>มุมสูง (มล.)</th><th>มุมสูง (องศา)</th><th>เลือก</th></tr></thead><tbody>`;
+        const step = spec.maxR <= 1000 ? 50 : 100;
+        for (let r = Math.ceil(spec.minR / step) * step; r <= spec.maxR; r += step) {
+          const em = elevMilsFromChargeRange(ch, r);
+          const ed = (em / MILS_PER_DEG).toFixed(1);
+          html += `<tr data-ch="${ch}" data-em="${em}">
+            <td style="color:#4ade80; font-weight:700;">${r.toLocaleString()} ม.</td>
+            <td style="color:#fbbf24;">${em} มล.</td>
+            <td>${ed}°</td>
+            <td><button type="button" class="hud-btn active-mode" style="min-height:28px; font-size:11px;">ตั้งค่า</button></td>
+          </tr>`;
+        }
+        html += '</tbody></table>';
+        const body = document.getElementById('firingTableBody');
+        body.innerHTML = html;
+        body.querySelectorAll('tbody tr').forEach((tr) => {
+          tr.addEventListener('click', () => {
+            playClick();
+            state.charge = Number(tr.dataset.ch);
+            state.elMils = Number(tr.dataset.em);
+            syncControlsUI();
+            document.getElementById('firingTableModal').classList.remove('visible');
+            document.getElementById('firingTableModal').style.display = 'none';
+          });
+        });
+      }
+
+      function renderCampaignModal(tier) {
+        state.campaignModalTier = tier;
+        document.querySelectorAll('#campaignTierTabs button').forEach((b) => b.classList.toggle('active-green', Number(b.dataset.tier) === tier));
+        document.getElementById('btnInstructorMode').textContent = state.progress.instructorMode ? '🔓 โหมดครูฝึก: ปลดล็อก 50 ด่าน' : '🔒 โหมดปกติ: ปลดล็อกทีละด่าน';
+
+        const body = document.getElementById('campaignModalBody');
+        let html = '<div class="stage-grid">';
+        for (let s = (tier - 1) * 10 + 1; s <= tier * 10; s++) {
+          const cfg = getStageConfig(s);
+          const unlocked = state.progress.instructorMode || s <= state.progress.unlockedStage;
+          const stars = state.progress.stars[s] || 0;
+          html += `<button class="stage-card ${s === state.currentStage ? 'current-stage' : ''}" data-st="${s}" ${unlocked ? '' : 'disabled'}>
+            <strong class="mono" style="color:${s === state.currentStage ? '#fbbf24' : '#ecfccb'};">${unlocked ? `ด่าน ${s}` : `🔒 ด่าน ${s}`}</strong>
+            <span style="font-size:10.5px; color:#9cb39e;">${cfg.isNight ? '🌙 NVG' : '☀️ วัน'} • เป้า ${cfg.targetCount}</span>
+            <span style="font-size:12px;">${'⭐'.repeat(stars) + '☆'.repeat(3 - stars)}</span>
+          </button>`;
+        }
+        html += '</div>';
+        body.innerHTML = html;
+        body.querySelectorAll('.stage-card:not(:disabled)').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            playClick();
+            state.appMode = 'SOLO';
+            document.getElementById('btnModeSolo').classList.add('active-mode');
+            document.getElementById('btnModeDual').classList.remove('active-mode');
+            loadSoloStage(Number(btn.dataset.st));
+            updateLayoutVisibility();
+            document.getElementById('campaignModal').classList.remove('visible');
+            document.getElementById('campaignModal').style.display = 'none';
+          });
+        });
+      }
+
+      // =========================================================================
+      // 16. EVENT LISTENERS
+      // =========================================================================
+      document.getElementById('btnModeSolo').addEventListener('click', () => {
+        playClick(); state.appMode = 'SOLO';
+        document.getElementById('btnModeSolo').classList.add('active-mode');
+        document.getElementById('btnModeDual').classList.remove('active-mode');
+        loadSoloStage(state.currentStage);
+        updateLayoutVisibility();
+      });
+
+      document.getElementById('btnModeDual').addEventListener('click', () => {
+        playClick(); state.appMode = 'DUAL';
+        document.getElementById('btnModeDual').classList.add('active-mode');
+        document.getElementById('btnModeSolo').classList.remove('active-mode');
+        loadDualMission(state.missionCode);
+        updateLayoutVisibility();
+      });
+
+      document.getElementById('btnLoadMissionCode').addEventListener('click', () => {
+        playClick(); loadDualMission(document.getElementById('missionCodeInput').value);
+      });
+
+      document.querySelectorAll('#roleButtons button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playClick(); state.dualRole = btn.dataset.role;
+          document.querySelectorAll('#roleButtons button').forEach((b) => b.classList.remove('active-mode'));
+          btn.classList.add('active-mode');
+          updateLayoutVisibility();
+        });
+      });
+
+      // FO Decode 4-char shot code
+      document.getElementById('btnDecodeShotCode').addEventListener('click', () => {
+        ensureAudio();
+        const code = document.getElementById('foShotCodeInput').value;
+        const dec = decodeShotCode(code);
+        if (!dec) {
+          playRadioBeep();
+          elFoLatest.innerHTML = '<span style="color:#fca5a5;">รหัสกระสุน 4 หลักไม่ถูกต้อง กรุณาตรวจสอบกับพลยิง ค.81 อีกครั้ง</span>';
+          return;
+        }
+        play81mmThump();
+        launchShell(dec.ammo, dec.charge, dec.azMils, dec.elMils, false);
+        elFoLatest.innerHTML = `<span style="color:#fbbf24;">ผตน.: รับรหัส <strong>${code.toUpperCase()}</strong> — กำลังติดตามลูกกระสุน ${dec.ammo} เข้าพื้นที่เป้าหมาย...</span>`;
+      });
+
+      // Custom Map Overlay Import (Offline FileReader)
+      document.getElementById('customMapFile').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            state.customMapImg = img;
+            terrainCacheDirty = true;
+            document.getElementById('btnClearCustomMap').classList.remove('hidden');
+            drawAll();
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('btnClearCustomMap').addEventListener('click', () => {
+        state.customMapImg = null;
+        document.getElementById('customMapFile').value = '';
+        document.getElementById('btnClearCustomMap').classList.add('hidden');
+        terrainCacheDirty = true;
+        drawAll();
+      });
+
+      // Live 6-digit cursor coordinate readout on map
+      function updateCursorCoord(clientX, clientY) {
+        const rect = mapCanvas.getBoundingClientRect();
+        const wPos = mapToWorld(clientX - rect.left, clientY - rect.top, rect.width, rect.height);
+        if (wPos.x >= 0 && wPos.x <= MAP_SIZE && wPos.y >= 0 && wPos.y <= MAP_SIZE) {
+          elCursorCoord.textContent = `พิกัดเคอร์เซอร์: 48P ${worldToGrid6(wPos.x, wPos.y)} (สูง ${Math.round(getElevation(wPos.x, wPos.y))} ม.)`;
+        }
+      }
+      mapCanvas.addEventListener('mousemove', (e) => updateCursorCoord(e.clientX, e.clientY));
+      mapCanvas.addEventListener('touchstart', (e) => { if (e.touches[0]) updateCursorCoord(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+
+      // Fire control listeners
+      document.querySelectorAll('#ammoButtons button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playClick(); state.ammo = btn.dataset.ammo;
+          if (state.ammo === 'ILLUM' && (state.charge < 2 || state.charge > 8)) state.charge = 4;
+          document.querySelectorAll('#ammoButtons button').forEach((b) => b.classList.remove('active-he', 'active-smoke', 'active-illum'));
+          btn.classList.add(state.ammo === 'HE' ? 'active-he' : state.ammo === 'SMOKE' ? 'active-smoke' : 'active-illum');
+          syncControlsUI();
+        });
+      });
+
+      document.querySelectorAll('#modeButtons button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playClick(); state.firingMode = btn.dataset.mode;
+          document.querySelectorAll('#modeButtons button').forEach((b) => b.classList.remove('active-green'));
+          btn.classList.add('active-green');
+          syncControlsUI();
+        });
+      });
+
+      document.querySelectorAll('#chargeButtons button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (btn.disabled) return;
+          playClick(); state.charge = Number(btn.dataset.charge);
+          syncControlsUI();
+        });
+      });
+
+      document.querySelectorAll('#azUnitButtons button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playClick(); state.azUnit = btn.dataset.azunit;
+          document.querySelectorAll('#azUnitButtons button').forEach((b) => b.classList.remove('active-sky'));
+          btn.classList.add('active-sky');
+          syncControlsUI();
+        });
+      });
+
+      document.querySelectorAll('#elUnitButtons button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playClick(); state.elUnit = btn.dataset.elunit;
+          document.querySelectorAll('#elUnitButtons button').forEach((b) => b.classList.remove('active-sky'));
+          btn.classList.add('active-sky');
+          syncControlsUI();
+        });
+      });
+
+      elAzSlider.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        if (state.azUnit === 'MILS') state.azMils = v; else state.azMeters = v;
+        syncControlsUI();
+      });
+
+      document.querySelectorAll('#azFineButtons button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playClick(); const d = Number(btn.dataset.az);
+          if (state.azUnit === 'MILS') state.azMils = ((state.azMils + d) % 6400 + 6400) % 6400;
+          else state.azMeters = Math.max(-2000, Math.min(2000, state.azMeters + d));
+          syncControlsUI();
+        });
+      });
+
+      elElSlider.addEventListener('input', (e) => {
+        const v = Number(e.target.value);
+        if (state.elUnit === 'MILS') state.elMils = v;
+        else if (state.elUnit === 'DEG') state.elMils = Math.round(v * MILS_PER_DEG);
+        else state.elMils = elevMilsFromChargeRange(state.charge, v);
+        syncControlsUI();
+      });
+
+      document.querySelectorAll('#elFineButtons button').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          playClick(); const d = Number(btn.dataset.el);
+          state.elMils = Math.max(800, Math.min(1511, state.elMils + d));
+          syncControlsUI();
+        });
+      });
+
+      elBtnFire.addEventListener('click', triggerFire);
+      document.getElementById('mapThemeSelect').addEventListener('change', (e) => { state.mapTheme = e.target.value; terrainCacheDirty = true; drawAll(); });
+      document.getElementById('btnAudio').addEventListener('click', (e) => { state.audioEnabled = !state.audioEnabled; e.target.textContent = state.audioEnabled ? '🔊 เสียง' : '🔇 ปิดเสียง'; });
+      document.getElementById('btnRestartStage').addEventListener('click', () => state.appMode === 'SOLO' ? loadSoloStage(state.currentStage) : loadDualMission(state.missionCode));
+      document.getElementById('btnRetryOverlay').addEventListener('click', () => loadSoloStage(state.currentStage));
+      elBtnNextStageOverlay.addEventListener('click', () => { if (state.currentStage < 50) loadSoloStage(state.currentStage + 1); });
+
+      // Modals
+      document.getElementById('btnOpenFdcModal').addEventListener('click', () => {
+        renderFdcBoard('fdcModalBody');
+        const m = document.getElementById('fdcModal'); m.style.display = 'flex'; m.classList.add('visible');
+      });
+      document.getElementById('btnCloseFdcModal').addEventListener('click', () => {
+        const m = document.getElementById('fdcModal'); m.classList.remove('visible'); m.style.display = 'none';
+      });
+
+      document.getElementById('btnFiringTable').addEventListener('click', () => {
+        renderFiringTableModal(state.charge);
+        const m = document.getElementById('firingTableModal'); m.style.display = 'flex'; m.classList.add('visible');
+      });
+      document.getElementById('btnCloseTable').addEventListener('click', () => {
+        const m = document.getElementById('firingTableModal'); m.classList.remove('visible'); m.style.display = 'none';
+      });
+
+      document.getElementById('btnCampaignModal').addEventListener('click', () => {
+        renderCampaignModal(Math.ceil(state.currentStage / 10));
+        const m = document.getElementById('campaignModal'); m.style.display = 'flex'; m.classList.add('visible');
+      });
+      document.getElementById('btnCloseCampaign').addEventListener('click', () => {
+        const m = document.getElementById('campaignModal'); m.classList.remove('visible'); m.style.display = 'none';
+      });
+      document.getElementById('btnInstructorMode').addEventListener('click', () => {
+        state.progress.instructorMode = !state.progress.instructorMode; saveProgress(); renderCampaignModal(state.campaignModalTier);
+      });
+      document.querySelectorAll('#campaignTierTabs button').forEach((b) => b.addEventListener('click', () => renderCampaignModal(Number(b.dataset.tier))));
+
+      // =========================================================================
+      // 17. RESPONSIVE CANVAS & INIT
+      // =========================================================================
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const mb = document.getElementById('mapContainer');
+        const pb = document.getElementById('profileContainer');
+        if (mb && mb.clientWidth > 0) { mapCanvas.width = Math.floor(mb.clientWidth * dpr); mapCanvas.height = Math.floor(mb.clientHeight * dpr); }
+        if (pb && pb.clientWidth > 0) { profileCanvas.width = Math.floor(pb.clientWidth * dpr); profileCanvas.height = Math.floor(pb.clientHeight * dpr); }
+        terrainCacheDirty = true;
+        drawAll();
+      }
+
+      window.addEventListener('resize', resizeCanvases);
+      window.addEventListener('load', () => {
+        loadSoloStage(1);
+        syncControlsUI();
+        updateLayoutVisibility();
+        resizeCanvases();
+        lastT = performance.now();
+        requestAnimationFrame(animate);
+      });
+    })();
+  </script>
+</body>
+</html>
